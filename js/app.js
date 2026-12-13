@@ -381,7 +381,7 @@ function view(){
 }
 function render(){
  main.innerHTML=view();
- main.querySelectorAll('.card,.ch,.sh,section>.bar,section>.figs,.sech,.sec-h,.stat,.ag,.wk,.pracbox,.panelbox,#reset').forEach((e,i)=>e.style.setProperty('--i',Math.min(i,6)));
+ main.querySelectorAll('.card,.ch,.sh,section>.bar,section>.figs,.sech,.sec-h,.stat,.ag,.wkleg,.wk,.pracbox,.panelbox,#reset').forEach((e,i)=>e.style.setProperty('--i',Math.min(i,6)));
  if(curB)paintBook(false); 
  numify(main);
  setTimeout(()=>{

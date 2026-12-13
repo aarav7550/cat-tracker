@@ -281,12 +281,12 @@ section>.bar{height:16px;border-radius:8px}
 .wkrow,.wkd b,.wkt{font-size:.98rem}
 .wkd>span{font-size:.85rem}
 /* one entrance animation everywhere except Settings */
-.fresh .sh,.fresh section>.bar,.fresh section>.figs,.fresh .sec-h,.fresh .ag,.fresh .wk{animation:in .5s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:calc(var(--i,0)*60ms)}
+.fresh .sh,.fresh section>.bar,.fresh section>.figs,.fresh .sec-h,.fresh .ag,.fresh .wk,.fresh .wkleg{animation:in .5s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:calc(var(--i,0)*60ms)}
 .fresh .wkrow{animation:none}
 .fab{animation:fabin .45s cubic-bezier(.2,.7,.2,1) .25s backwards}
 @keyframes fabin{from{opacity:0;transform:translateY(14px) scale(.9)}}
 /* slower entrance */
-.fresh .card,.fresh .ch,.fresh .stat,.fresh .pracbox,.fresh .sh,.fresh section>.bar,.fresh section>.figs,.fresh .sec-h,.fresh .ag,.fresh .wk{animation-duration:.55s;animation-delay:calc(var(--i,0)*50ms)}
+.fresh .card,.fresh .ch,.fresh .stat,.fresh .pracbox,.fresh .sh,.fresh section>.bar,.fresh section>.figs,.fresh .sec-h,.fresh .ag,.fresh .wk,.fresh .wkleg{animation-duration:.55s;animation-delay:calc(var(--i,0)*50ms)}
 .fab{animation-duration:.5s;animation-delay:.2s}
 .sh>span{font-size:1.4rem}
 /* hierarchy: subject, book, mixed practice */
