@@ -3,13 +3,13 @@
    Offline, or if the network takes longer than 3 s: the kept copy is used.
    Firebase's own requests are never touched, because they go to another domain.
    Changed the list of files below? Raise the number in V so phones pick up the new list. */
-const V = 'pt-v2';
+const V = 'pt-v3';
 const CORE = [
-  'index.html', 'app.html', 'demo.html', 'style.css', 'fonts.css',
-  'js/data.js', 'js/confetti.js', 'js/app.js', 'js/vendor/firebase.js',
-  'fonts/inter-latin-wght-normal.woff2', 'manifest.webmanifest',
-  'icon-192.png', 'icon-512.png', 'icon-192-maskable.png', 'icon-512-maskable.png',
-  'apple-touch-icon.png', 'favicon.ico'
+  'index.html', 'app.html', 'demo.html', 'style.css', 'manifest.webmanifest',
+  'js/data.js', 'js/confetti.js', 'js/confetti-worker.js', 'js/app.js', 'js/vendor/firebase.js',
+  'fonts/fonts.css', 'fonts/inter-latin-wght-normal.woff2',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-192-maskable.png', 'icons/icon-512-maskable.png',
+  'icons/apple-touch-icon.png', 'icons/favicon.ico'
 ];
 
 self.addEventListener('install', e => {
