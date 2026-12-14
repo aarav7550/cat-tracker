@@ -17,6 +17,7 @@
 try{var t=localStorage.getItem('pt-theme')||'light';document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}
 </script>
 <link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="js/vendor/firebase.js">
 
 </head>
 <body>
@@ -25,7 +26,9 @@ try{var t=localStorage.getItem('pt-theme')||'light';document.documentElement.dat
 <button class="fab" id="fab" type="button" hidden></button>
 <script src="js/data.js"></script>
 <script>window.DATA=BOOKS</script>
+<script src="js/demo-data.js"></script>
 <script src="js/confetti.js"></script>
+<script src="js/gestures.js"></script>
 <script type="module" src="js/app.js"></script>
 <script>
 if ('serviceWorker' in navigator) addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });

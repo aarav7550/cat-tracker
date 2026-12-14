@@ -406,3 +406,13 @@ input{-webkit-user-select:text;user-select:text}
 .row2>div:first-child{flex:1;min-width:0}
 .row2 .seg,.row2>.btn{flex:none}
 @media (max-width:480px){.row2{gap:12px}.row2 .seg button{padding:6px 8px;font-size:.78rem}}
+
+/* weekly progress: the three subject numbers sit on the right, in the subject colours */
+.wkrow>b.nums{display:flex;gap:7px;min-width:0;font-weight:500}
+.nums span{min-width:2ch;text-align:right}
+.nums .n-qa{color:var(--qa)}
+.nums .n-lrdi{color:var(--lrdi)}
+.nums .n-varc{color:var(--varc)}
+.nums .z{opacity:.35}
+.wkrow.now>b.nums{font-weight:700}
+@media (max-width:480px){.wkrow{gap:10px}.wkrow .wkd{width:6.9rem;font-size:.82rem}.nums{gap:5px}}

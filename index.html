@@ -16,7 +16,7 @@
 document.documentElement.dataset.theme='light'; /* always white */
 /* later opens go straight to the last mode; index.html#start (or ?gate) shows this screen again, #login shows the login */
 (function(){try{var m=localStorage.getItem('pt-mode');
- if(!/[?&]gate(&|=|$)/.test(location.search)&&location.hash!=='#login'&&location.hash!=='#start'&&(m==='app'||m==='demo')){document.documentElement.style.display='none';location.replace(m==='demo'?'demo.html':'app.html')}}catch(e){}})();
+ if(!/[?&]gate(&|=|$)/.test(location.search)&&location.hash!=='#login'&&location.hash!=='#start'&&(m==='app'||m==='demo')){document.documentElement.style.display='none';location.replace(m==='demo'?'app.html?demo':'app.html')}}catch(e){}})();
 </script>
 <style>
 :root,:root[data-theme="light"]{--bg:#ffffff;--card:#f4f6f8;--ink:#14181d;--mute:#5d6875;--line:#e1e5ea;--track:#e6e9ed;--qa:#2563eb;--lrdi:#0f766e;--varc:#7c3aed;color-scheme:light}
@@ -220,7 +220,7 @@ else { enter(vStart); playPeek(); }
 
 document.getElementById('loginBtn').addEventListener('click', function () { location.hash = 'login'; });
 document.getElementById('backBtn').addEventListener('click', function () { if (history.length > 1) history.back(); else location.hash = ''; });
-document.getElementById('demoBtn').addEventListener('click', function () { try { localStorage.setItem('pt-mode', 'demo'); } catch (e) {} location.href = 'demo.html'; });
+document.getElementById('demoBtn').addEventListener('click', function () { try { localStorage.setItem('pt-mode', 'demo'); } catch (e) {} location.href = 'app.html?demo'; });
 document.querySelector('.aside a').addEventListener('click', function () { hintDemo = true; });
 
 /* sign-in: window.ptSignIn comes from the Firebase module at the bottom */
