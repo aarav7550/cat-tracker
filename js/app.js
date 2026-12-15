@@ -734,10 +734,13 @@ if(!DEMO&&hist()!=='top'&&hist()!=='push'){window.history.replaceState({pt:'base
 let armT=0;
 function rearm(){clearTimeout(armT);if(hist()==='base')window.history.pushState({pt:'top'},'')}
 function exitToast(){
- const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent='Press back again to exit';
+ document.querySelectorAll('.exit-toast').forEach(x=>x.remove());
+ const t=document.createElement('div');t.className='exit-toast';t.setAttribute('role','status');t.textContent='Press back again to exit';
+ /* styled here, not in style.css, so it looks the same whatever stylesheet the phone has kept */
+ t.style.cssText='position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:60;max-width:calc(100vw - 32px);padding:10px 18px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;font-size:.92rem;line-height:1.3;box-shadow:0 10px 30px var(--shadow);opacity:0;transform:translate(-50%,16px);transition:opacity .25s,transform .25s;pointer-events:none';
  document.body.appendChild(t);
- requestAnimationFrame(()=>requestAnimationFrame(()=>t.classList.add('on')));
- setTimeout(()=>{t.classList.remove('on');setTimeout(()=>t.remove(),400)},2300);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{t.style.opacity='1';t.style.transform='translate(-50%,0)'}));
+ setTimeout(()=>{t.style.opacity='0';t.style.transform='translate(-50%,16px)';setTimeout(()=>t.remove(),400)},2300);
 }
 window.addEventListener('popstate',()=>{
  if(DEMO||hist()!=='base')return;

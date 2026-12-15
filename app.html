@@ -29,9 +29,34 @@ try{var t=localStorage.getItem('pt-theme')||'light';document.documentElement.dat
 <script src="js/demo-data.js"></script>
 <script src="js/confetti.js"></script>
 <script src="js/gestures.js"></script>
+<script src="js/desktop.js"></script>
 <script type="module" src="js/app.js"></script>
 <script>
-if ('serviceWorker' in navigator) addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+/* service worker + update toast: "A new version is ready" while the app is open, then "Updated" on the next open */
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var had = !!navigator.serviceWorker.controller, shown = false;
+  function toast(msg, label, fn, ms) {
+    var t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status');
+    var s = document.createElement('span'); s.textContent = msg; t.appendChild(s);
+    if (label) { var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; t.appendChild(b); }
+    document.body.appendChild(t);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { t.classList.add('on'); }); });
+    if (ms) setTimeout(function () { t.classList.remove('on'); setTimeout(function () { t.remove(); }, 400); }, ms);
+  }
+  try { if (localStorage.getItem('pt-upd')) { localStorage.removeItem('pt-upd'); addEventListener('load', function () { setTimeout(function () { toast('Updated to the latest version', null, null, 4000); }, 900); }); } } catch (e) {}
+  navigator.serviceWorker.addEventListener('message', function (e) {
+    if (!e.data || e.data.type !== 'updated' || !had || shown) return;
+    shown = true;
+    try { localStorage.setItem('pt-upd', '1'); } catch (x) {}
+    toast('A new version is ready', 'Reload', function () { location.reload(); }, 15000);
+  });
+  addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) reg.update().catch(function () {}); });
+    }).catch(function () {});
+  });
+})();
 </script>
 </body>
 </html>

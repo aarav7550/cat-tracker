@@ -8,7 +8,6 @@
   if (!fine && !force) return;
   var last = 0; try { last = +localStorage.getItem(KEY) || 0; } catch (e) {}
   if (!force && Date.now() - last < WEEK) return;
-  try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {}
 
   var css = document.createElement('style');
   css.textContent =
@@ -22,6 +21,9 @@
   document.head.appendChild(css);
 
   function show() {
+    /* index.html hides itself while it redirects a returning user to the app: do not count the week on a page nobody sees */
+    if (getComputedStyle(document.documentElement).display === 'none') return;
+    try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {}
     var d = document.createElement('div');
     d.className = 'dk'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Best on a phone');
     d.innerHTML = '<div class="dk-c"><h2>Best on your phone</h2>' +

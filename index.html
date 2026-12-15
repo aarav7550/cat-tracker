@@ -337,6 +337,7 @@ import { initializeApp, getAuth, signInWithEmailAndPassword } from "./js/vendor/
 const auth = getAuth(initializeApp({apiKey:"AIzaSyDZYhvIHGhQup_D4AaiJEzICZCNJAxnqQs",authDomain:"cat-tracker-c1bd3.firebaseapp.com",projectId:"cat-tracker-c1bd3",storageBucket:"cat-tracker-c1bd3.firebasestorage.app",messagingSenderId:"644798727313",appId:"1:644798727313:web:e08b0d09d1d7788573ab30"}));
 window.ptSignIn = (email, pw) => signInWithEmailAndPassword(auth, email, pw);
 </script>
+<script src="js/desktop.js"></script>
 <script>
 if ('serviceWorker' in navigator) addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
 </script>
