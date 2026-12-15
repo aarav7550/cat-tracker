@@ -34,7 +34,7 @@ SUBJ.forEach(s=>{
 });
 
 /* ---- saving: 2 s after the last change, write only the difference ---- */
-let authReady=false,uid=null;                       // the signed-in user: all data lives under users/{uid}/
+let authReady=false,uid=null,hydrated=null;                       // the signed-in user: all data lives under users/{uid}/
 const base=new Set(),pbase={},LOG=[];
 const pk=c=>c.d+'|'+c.c;
 COUNTERS.forEach(c=>pbase[pk(c)]=0);
@@ -49,6 +49,7 @@ function flush(){
  base.forEach(k=>{if(!done.has(k)){change(k,false);base.delete(k)}});
  COUNTERS.forEach(c=>{const n=c.get()-pbase[pk(c)];if(n){slot(c.d).p.push({c:c.c,n});pbase[pk(c)]=c.get()}});
  Object.entries(docs).forEach(([id,x])=>DEMO?demoCommit(id,x):commit(id,x));
+ persist();
 }
 /* demo mode: the change goes into the in-memory log instead of Firebase, so Analytics still moves */
 function demoCommit(id,{q,p}){
@@ -131,6 +132,7 @@ function listen(){
   remote.forEach(k=>{base.add(k);done.add(k)});added.forEach(k=>done.add(k));removed.forEach(k=>done.delete(k));
   COUNTERS.filter(c=>c.d===id).forEach(c=>{const un=c.get()-pbase[pk(c)],r=d.practice?.[c.c]||0;pbase[pk(c)]=r;c.set(Math.max(0,r+un))});
   if(snapshot()!==before)refresh();
+  persist();
  },fail)));
  const from=Date.now()-92*864e5;
  unsubs.push(onSnapshot(query(collection(db,'users',uid,'log'),where('ms','>=',from),orderBy('ms')),s=>{entries=s.docs.map(d=>d.data());if(page==='analytics')refresh()},fail));
@@ -141,6 +143,23 @@ function resetState(){
  done.clear();base.clear();
  COUNTERS.forEach(c=>{c.set(0);pbase[pk(c)]=0});
  entries=[];LOG.length=0;
+}
+/* instant start: the last known progress is kept on the phone, so Home and Continue show at once
+   instead of waiting for Firebase to load and sign in. Firebase still has the final word. */
+const CK='pt-cache';let cacheT=0;
+function persist(){
+ if(DEMO)return;clearTimeout(cacheT);
+ cacheT=setTimeout(()=>{if(!uid)return;try{localStorage.setItem(CK,JSON.stringify({u:uid,d:[...done],p:Object.fromEntries(COUNTERS.map(c=>[pk(c),c.get()]))}))}catch(e){}},400);
+}
+function hydrate(){
+ if(DEMO)return;
+ try{
+  const c=JSON.parse(localStorage.getItem(CK)),u=localStorage.getItem('pt-uid');
+  if(!c||!u||c.u!==u)return;
+  c.d.forEach(k=>{if(UM.has(k.split(':')[0])){done.add(k);base.add(k)}});
+  COUNTERS.forEach(x=>{const v=Math.max(0,+(c.p||{})[pk(x)]||0);x.set(v);pbase[pk(x)]=v});
+  hydrated=u;
+ }catch(e){}
 }
 /* a study day starts at 5 a.m. */
 const dayKey=ms=>new Date(ms-5*36e5).toDateString();
@@ -415,7 +434,7 @@ function settingsView(){
  '<div class="row2"><div><b>Sounds</b><p class="meta">Taps, opening and marking.</p></div><div class="seg" style="--n:2;--i:'+(snd?0:1)+'"><button data-snd="on" class="'+(snd?'on':'')+'">On</button><button data-snd="off" class="'+(snd?'':'on')+'">Off</button></div></div>'+
  '<div class="row2"><div><b>Open the app on</b><p class="meta">The tab you see first.</p></div>'+
  '<div class="seg" id="startSeg" style="--n:2;--i:'+(startTab==='analytics'?1:0)+'"><button data-start="home" class="'+(startTab==='home'?'on':'')+'">Home</button><button data-start="analytics" class="'+(startTab==='analytics'?'on':'')+'">Analytics</button></div></div>'+
- '<div class="row2"><div><b>Gestures</b><p class="meta">Hold a screen edge to switch subject or chapter, or hold a tab and slide. Off brings back the full list.</p></div><div class="seg" style="--n:2;--i:'+(gest?0:1)+'"><button data-gest="on" class="'+(gest?'on':'')+'">On</button><button data-gest="off" class="'+(gest?'':'on')+'">Off</button></div></div>'+
+ '<div class="row2"><div><b>Gestures</b><p class="meta">Hold a screen edge to switch subject or chapter. Off brings back the full list.</p></div><div class="seg" style="--n:2;--i:'+(gest?0:1)+'"><button data-gest="on" class="'+(gest?'on':'')+'">On</button><button data-gest="off" class="'+(gest?'':'on')+'">Off</button></div></div>'+
  '</div>'+
  (DEMO
   ?'<h2 class="sec-h">Demo</h2><div class="panelbox"><div class="row2"><div><b>Guided tour</b><p class="meta">Walk through the app with demo data.</p></div><button class="btn solid" id="starttour">Start</button></div><div class="row2"><div><b>Reset demo data</b><p class="meta">Puts the demo back as it was.</p></div><button class="btn" id="reset">Reset</button></div></div>'
@@ -448,7 +467,7 @@ function paintFab(){
  fab.style.cssText=sty(b.s);
  fab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span><b>'+b.name+'</b><small>Ch '+(last.c+1)+', '+(nx?nx.name:'')+'</small></span>';
  fab.setAttribute('aria-label','Resume '+b.name+', chapter '+(last.c+1)+(nx?', from '+nx.name:''));
- fab.hidden=page!=='home'||!nx||!(uid||DEMO)||!hasLast;
+ fab.hidden=page!=='home'||!nx||!(uid||hydrated||DEMO)||!hasLast;
 }
 function setLast(b,c,s){if(s===undefined)s=last.b===b&&last.c===c?last.s||0:0;last={b,c,s};hasLast=true;if(DEMO)return;try{localStorage.setItem('pt-last',JSON.stringify(last))}catch(e){}}
 /* auto-scroll: ease the chapter name to the top while the box opens. Re-measured every frame, so a box closing above or the page still growing cannot throw it off. A touch or wheel cancels it. */
@@ -518,7 +537,7 @@ function route(){
 
 /* ---- marking ---- */
 function mark(fn,el){
- if(!DEMO&&!auth.currentUser){location.href=LOGIN;return}
+ if(!DEMO&&!auth.currentUser&&!hydrated){location.href=LOGIN;return}
  const c=openCh!=null?curB.chs[openCh]:null,before=c?cnt(cu(c)):null;
  const n0=qc(allU(curB))[0];fn();save();if(openCh!=null)setLast(curB.id,openCh,el?+el.closest('[data-set]').dataset.set:undefined);paintBook(true);if(el)pop(el);SFX[qc(allU(curB))[0]>n0?'done':'undo']();
  if(qc(allU(curB))[0]>n0&&!RM)window.fireConfetti?.();
@@ -527,7 +546,7 @@ function mark(fn,el){
 /* practice counters: tap = +1. Hold = +1 now, next +1 after 350 ms, then each gap shrinks to 80% of the last, down to 50 ms */
 let holdT=null,holdOn=false;
 function stepApply(kind,id,d){
- if(!DEMO&&!auth.currentUser){location.href=LOGIN;return false}
+ if(!DEMO&&!auth.currentUser&&!hydrated){location.href=LOGIN;return false}
  if(kind==='c'){const a=prac.ch[curB.id],v=a[+id];a[+id]=Math.max(0,v+d);if(a[+id]===v)return false;setLast(curB.id,+id);paintBook(true)}
  else{const v=prac.gen[id];prac.gen[id]=Math.max(0,v+d);if(prac.gen[id]===v)return false;T('gen-'+id,String(prac.gen[id]));T('gn-'+id,String(prac.gen[id]));paintSubjHome(SUBJ.find(s=>s.id===id))}
  SFX.tick();return true;
@@ -724,8 +743,8 @@ Gestures.init({
  dock,
  sfx:SFX,
  list(){
-  if(curB)return{kind:'chapters',at:openCh!=null?openCh:0,current:openCh,items:curB.chs.map((c,i)=>({label:(i+1)+'. '+c.name})),style:sty(curB.s),color:()=>'var(--'+curB.s.id+')'};
-  if(page==='home')return{kind:'subjects',at:HS.i,current:HS.i,items:SUBJ.map(s=>({label:SNAME[s.id],style:sty(s)})),style:'',color:i=>'var(--'+SUBJ[i].id+')'};
+  if(curB)return{kind:'chapters',at:openCh!=null?openCh:0,current:openCh,items:curB.chs.map((c,i)=>({label:(i+1)+'. '+c.name})),style:sty(curB.s),accent:()=>'var(--'+curB.s.id+')'};
+  if(page==='home')return{kind:'subjects',at:HS.i,current:HS.i,items:SUBJ.map(s=>({label:SNAME[s.id],style:sty(s)})),style:'',accent:i=>'var(--'+SUBJ[i].id+')'};
   return null;
  },
  pick:(kind,i)=>kind==='chapters'?openChapter(i):setSubject(i),
@@ -754,15 +773,20 @@ if(DEMO){
  const ts=document.createElement('script');ts.src='js/tour.js';document.body.append(ts);
 }
 
+hydrate();
 route();
 if(!DEMO)onAuthStateChanged(auth,u=>{
  authReady=true;
  const nu=u?u.uid:null;
- if(nu!==uid){
-  stopListening();uid=nu;resetState();
+ if(nu!==uid||hydrated){
+  stopListening();
+  const keep=!!nu&&hydrated===nu;   /* what Home already shows came from this same account */
+  uid=nu;hydrated=null;
+  if(!keep)resetState();
   if(nu){
    try{const prev=localStorage.getItem('pt-uid');if(prev&&prev!==nu){localStorage.removeItem('pt-last');hasLast=false;last={b:BOOKS[0].id,c:0}}localStorage.setItem('pt-uid',nu)}catch(e){}
    listen();
+   if(keep)save();   /* push anything marked before sign-in finished */
   }
  }
  if(curB)paintBook(true);else{main.classList.remove('fresh');render()}
