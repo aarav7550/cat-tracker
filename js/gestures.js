@@ -148,7 +148,7 @@ html.gd-on .rail{z-index:9100}\
       if (st || ev.touches.length !== 1) return;
       var tab = ev.target.closest('.tab'); if (!tab) return;
       var t = ev.touches[0];
-      st = { ox: t.clientX, oy: t.clientY, on: false, key: tab.dataset.tab };
+      st = { ox: t.clientX, oy: t.clientY, on: false, key: tab.dataset.tab, from: H.at() };
       var me = st; st.timer = setTimeout(function () { if (st === me) dragStart(st) }, NAVHOLD);
     }, { passive: true });
     dock.addEventListener('touchmove', function (ev) {
@@ -165,9 +165,11 @@ html.gd-on .rail{z-index:9100}\
       if (!s.on) return;
       if (ev.cancelable) ev.preventDefault();
       dock.classList.remove('drag');
-      var commit = ev.type === 'touchend';
-      var go = commit && (s.sel !== H.current() || (s.sel === 'home' && H.inBook()));
-      if (go) H.go(s.sel); else H.preview(H.current());
+      if (ev.type !== 'touchend') { H.restore(s.from); H.preview(H.current()); return }   /* interrupted: back to where it started */
+      /* the page already followed the finger, so release only has to settle it (and leave a book if Home was never left) */
+      if (s.sel !== H.current() || (s.sel === 'home' && H.inBook())) H.go(s.sel);
+      H.settle();
+      H.preview(s.sel);
     }
     dock.addEventListener('touchend', end);
     dock.addEventListener('touchcancel', end);
@@ -180,7 +182,7 @@ html.gd-on .rail{z-index:9100}\
     function dragMove(s, x) {
       var best = s.zones[0];
       s.zones.forEach(function (z) { if (Math.abs(x - z.cx) < Math.abs(x - best.cx)) best = z });
-      if (best.key !== s.sel) { s.sel = best.key; H.preview(best.key); H.sfx.tick() }
+      if (best.key !== s.sel) { s.sel = best.key; H.preview(best.key); H.live(best.key); H.sfx.tick() }
     }
   }
 

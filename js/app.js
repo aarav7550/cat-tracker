@@ -484,7 +484,7 @@ function glide(el,top){
   if(k<1)glideId=requestAnimationFrame(f);else setTimeout(()=>{gliding=false},80);
  })(t0);
 }
-fab.addEventListener('click',()=>{SFX.open();resume=true;location.hash='book-'+last.b});
+fab.addEventListener('click',()=>{SFX.open();resume=true;goTo('book-'+last.b)});
 /* a finished SD folds only when its chapter is opened again, so a fresh mark can still be undone */
 function foldSets(ci){
  const el=main.querySelector('[data-ci="'+ci+'"]');el.classList.add('nofx');
@@ -710,20 +710,71 @@ document.addEventListener('pointermove',e=>{
 function fxEnd(){if(fxG){const g=fxG;g.classList.add('out');g.addEventListener('animationend',()=>g.remove());setTimeout(()=>g.remove(),600)}fxH=fxG=null}
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,fxEnd));
 
-const PAGE_OUT=150,PAGE_IN=200;   // page change speed in milliseconds
+const PAGE_OUT=150,PAGE_IN=200,QUICK=.6;   // page change speed in milliseconds; QUICK is the share of that used while dragging the nav bar
 let leaving=null,turn=0;
-function changePage(){
+function changePage(q){
  if(RM){route();return}
- const mine=++turn;
+ const mine=++turn,po=q?PAGE_OUT*QUICK:PAGE_OUT,pi=q?PAGE_IN*QUICK:PAGE_IN;
  if(leaving)leaving.cancel();
- leaving=main.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-12px)'}],{duration:PAGE_OUT,easing:'ease-in',fill:'forwards'});
+ leaving=main.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-12px)'}],{duration:po,easing:'ease-in',fill:'forwards'});
  setTimeout(()=>{
   if(mine!==turn)return;
   route();leaving.cancel();leaving=null;
-  main.animate([{opacity:0,transform:'translateY(28px)'},{opacity:1,transform:'none'}],{duration:PAGE_IN,easing:'cubic-bezier(.2,.7,.2,1)'});
- },PAGE_OUT);
+  main.animate([{opacity:0,transform:'translateY(28px)'},{opacity:1,transform:'none'}],{duration:pi,easing:'cubic-bezier(.2,.7,.2,1)'});
+ },po);
 }
-window.addEventListener('hashchange',changePage);
+window.addEventListener('hashchange',()=>{if(hist()==='base')return;changePage()});
+
+/* ---- Back button ----
+   History is kept short: [base] [top = the first page] [push = a book opened from it].
+   Tabs swap the page in place (no new step), opening a book adds one step, and Back from the top page lands on "base",
+   which shows "Press back again to exit"; a second Back then leaves the app. */
+const hist=()=>history.state&&history.state.pt;
+if(!DEMO&&hist()!=='top'&&hist()!=='push'){history.replaceState({pt:'base'},'');history.pushState({pt:'top'},'')}
+let armT=0;
+function rearm(){clearTimeout(armT);if(hist()==='base')history.pushState({pt:'top'},'')}
+function exitToast(){
+ const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent='Press back again to exit';
+ document.body.appendChild(t);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>t.classList.add('on')));
+ setTimeout(()=>{t.classList.remove('on');setTimeout(()=>t.remove(),400)},2300);
+}
+window.addEventListener('popstate',()=>{
+ if(DEMO||hist()!=='base')return;
+ history.replaceState({pt:'base'},'','#'+page);   /* base shows the page that is on screen, so nothing jumps */
+ exitToast();clearTimeout(armT);armT=setTimeout(rearm,2500);
+});
+/* every in-app page change goes through here */
+function goTo(k){
+ if(!k)return;
+ if(hist()==='base')rearm();
+ const h='#'+k,st=history.state||{};
+ if(location.hash===h)return;
+ if(DEMO||(st.pt!=='top'&&st.pt!=='push')){location.hash=h;return}
+ if(k.startsWith('book-')){
+  if(st.pt==='top')history.pushState({pt:'push',top:location.hash||'#'+startTab},'',h);
+  else history.replaceState(st,'',h);
+ }else if(st.pt==='push'&&st.top===h){history.back();return}   /* back to the page under the book: the browser's own step */
+ else history.replaceState(st,'',h);
+ changePage();
+}
+document.addEventListener('click',e=>{
+ if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+ const a=e.target.closest&&e.target.closest('a[href^="#"]');
+ const k=a&&a.getAttribute('href').slice(1);
+ if(!k)return;
+ e.preventDefault();goTo(k);
+});
+/* nav-bar drag: the page follows the finger, a bit quicker than a tap */
+function liveTo(k){
+ if(hist()==='base')rearm();
+ const h='#'+k;if(location.hash===h)return;
+ history.replaceState(history.state,'',h);changePage(true);
+}
+function restoreTo(h){
+ if(location.hash===h)return;
+ history.replaceState(history.state,'',h||location.pathname+location.search);changePage(true);
+}
 window.addEventListener('resize',measureDock);
 document.addEventListener('touchstart',()=>{},{passive:true});
 
@@ -751,8 +802,12 @@ Gestures.init({
  current:()=>curB?'home':page,
  inBook:()=>!!curB,
  preview:k=>nav(k),
- go:k=>{location.hash='#'+k},
- home:()=>{location.hash='#home'}
+ go:k=>goTo(k),
+ home:()=>goTo('home'),
+ at:()=>location.hash,
+ live:liveTo,
+ restore:restoreTo,
+ settle(){const st=history.state;if(st&&st.pt==='push'&&location.hash===st.top)history.back()}
 });
 
 /* demo mode: the tour (js/tour.js) drives the app through this small handle */

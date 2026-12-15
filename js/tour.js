@@ -262,6 +262,7 @@
   function end() {
     cancelAnimationFrame(raf);
     var r = root; root = null; step = -1;
+    document.documentElement.classList.remove('touring');
     if (r) { r.classList.add('out'); setTimeout(function () { r.remove(); }, 300); }
     PT.reset();   /* back to the sample progress, and back to the start subject */
     if (PT.curB || PT.page !== 'home') location.hash = '#home';   /* the app's own page change animates */
@@ -273,6 +274,7 @@
     if (root) return;
     var w = $('.tr-wel'); if (w) { w.classList.add('out'); setTimeout(function () { w.remove(); }, 250); }
     PT.reset();
+    document.documentElement.classList.add('touring');   /* hides the sign-in box until the tour ends */
     navAt = actAt = 0;
     build(); go(0); loop();
   }
