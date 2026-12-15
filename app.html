@@ -32,28 +32,66 @@ try{var t=localStorage.getItem('pt-theme')||'light';document.documentElement.dat
 <script src="js/desktop.js"></script>
 <script type="module" src="js/app.js"></script>
 <script>
-/* service worker + update toast: "A new version is ready" while the app is open, then "Updated" on the next open */
+/* service worker + update card: shown once, only after the new version is fully saved */
 (function () {
   if (!('serviceWorker' in navigator)) return;
   var had = !!navigator.serviceWorker.controller, shown = false;
-  function toast(msg, label, fn, ms) {
+  function card() {
     var t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status');
-    var s = document.createElement('span'); s.textContent = msg; t.appendChild(s);
-    if (label) { var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; t.appendChild(b); }
+    t.innerHTML = '<span>Update ready</span><button type="button" class="go">Reload</button><button type="button" class="x" aria-label="Dismiss">\u00d7</button>';
+    var timer, x0, y0, t0, dx = 0, dy = 0, down = false, moved = false;
+    function close() { clearTimeout(timer); t.classList.remove('on'); setTimeout(function () { t.remove(); }, 400); }
+    function wait() { clearTimeout(timer); timer = setTimeout(close, 15000); }
+    /* swipe away in any of the four directions; the card follows the finger along one axis */
+    t.addEventListener('pointerdown', function (e) {
+      if (!e.isPrimary) return;
+      down = true; moved = false; dx = dy = 0; x0 = e.clientX; y0 = e.clientY; t0 = e.timeStamp;
+      clearTimeout(timer);
+    });
+    t.addEventListener('pointermove', function (e) {
+      if (!down || !e.isPrimary) return;
+      var x = e.clientX - x0, y = e.clientY - y0;
+      if (!moved) {
+        if (Math.max(Math.abs(x), Math.abs(y)) < 8) return;
+        moved = true; t.classList.add('drag');
+        try { t.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      var across = Math.abs(x) > Math.abs(y);
+      dx = across ? x : 0; dy = across ? 0 : y;
+      t.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    });
+    function end(e) {
+      if (!down || !e.isPrimary) return;
+      down = false; t.classList.remove('drag');
+      var d = Math.abs(dx + dy), flick = d > 24 && d / (e.timeStamp - t0 || 1) > 0.5;
+      if (moved && e.type === 'pointerup' && (d > 60 || flick)) {
+        t.style.transform = 'translate(' + Math.sign(dx) * innerWidth + 'px,' + Math.sign(dy) * 240 + 'px)';
+        t.style.opacity = '0';
+        setTimeout(function () { t.remove(); }, 300);
+      } else { t.style.transform = ''; wait(); }
+    }
+    t.addEventListener('pointerup', end);
+    t.addEventListener('pointercancel', end);
+    /* a swipe that starts on a button must not press it */
+    t.addEventListener('click', function (e) { if (moved && e.detail) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+    t.querySelector('.go').onclick = function () { location.reload(); };
+    t.querySelector('.x').onclick = close;
     document.body.appendChild(t);
     requestAnimationFrame(function () { requestAnimationFrame(function () { t.classList.add('on'); }); });
-    if (ms) setTimeout(function () { t.classList.remove('on'); setTimeout(function () { t.remove(); }, 400); }, ms);
+    wait();
   }
-  try { if (localStorage.getItem('pt-upd')) { localStorage.removeItem('pt-upd'); addEventListener('load', function () { setTimeout(function () { toast('Updated to the latest version', null, null, 4000); }, 900); }); } } catch (e) {}
   navigator.serviceWorker.addEventListener('message', function (e) {
     if (!e.data || e.data.type !== 'updated' || !had || shown) return;
     shown = true;
-    try { localStorage.setItem('pt-upd', '1'); } catch (x) {}
-    toast('A new version is ready', 'Reload', function () { location.reload(); }, 15000);
+    card();
   });
+  navigator.serviceWorker.startMessages();
   addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').then(function (reg) {
-      document.addEventListener('visibilitychange', function () { if (!document.hidden) reg.update().catch(function () {}); });
+    navigator.serviceWorker.register('sw.js').then(function () {
+      document.addEventListener('visibilitychange', function () {
+        var sw = navigator.serviceWorker.controller;
+        if (!document.hidden && sw) sw.postMessage({ type: 'check' });
+      });
     }).catch(function () {});
   });
 })();

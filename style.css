@@ -417,8 +417,12 @@ input{-webkit-user-select:text;user-select:text}
 .wkrow.now>b.nums{font-weight:700}
 @media (max-width:480px){.wkrow{gap:10px}.wkrow .wkd{width:6.9rem;font-size:.82rem}.nums{gap:5px}}
 
-/* update toast */
-.toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);z-index:60;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);padding:10px 10px 10px 18px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;font-size:.92rem;box-shadow:0 10px 30px var(--shadow);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
-.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-.toast button{border:0;border-radius:999px;padding:8px 16px;background:var(--bg);color:var(--ink);font:inherit;font-weight:700}
+/* update card */
+.toast{position:fixed;left:16px;right:16px;max-width:420px;margin:0 auto;bottom:calc(88px * var(--dz,1) + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:8px;padding:10px 8px 10px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font-weight:600;font-size:.95rem;box-shadow:0 10px 30px var(--shadow);opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .25s,transform .25s}
+.toast.on{opacity:1;transform:none;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.toast.drag{transition:none}
+.toast span{flex:1}
+.toast button{border:0;border-radius:10px;min-height:40px;font:inherit;font-weight:700}
+.toast .go{padding:0 16px;background:var(--qa);color:var(--qa-on)}
+.toast .x{width:40px;padding:0;background:none;color:var(--mute);font-size:1.3rem}
 .touring .signcard{display:none}
