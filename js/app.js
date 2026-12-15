@@ -729,10 +729,10 @@ window.addEventListener('hashchange',()=>{if(hist()==='base')return;changePage()
    History is kept short: [base] [top = the first page] [push = a book opened from it].
    Tabs swap the page in place (no new step), opening a book adds one step, and Back from the top page lands on "base",
    which shows "Press back again to exit"; a second Back then leaves the app. */
-const hist=()=>history.state&&history.state.pt;
-if(!DEMO&&hist()!=='top'&&hist()!=='push'){history.replaceState({pt:'base'},'');history.pushState({pt:'top'},'')}
+const hist=()=>window.history.state&&window.history.state.pt;
+if(!DEMO&&hist()!=='top'&&hist()!=='push'){window.history.replaceState({pt:'base'},'');window.history.pushState({pt:'top'},'')}
 let armT=0;
-function rearm(){clearTimeout(armT);if(hist()==='base')history.pushState({pt:'top'},'')}
+function rearm(){clearTimeout(armT);if(hist()==='base')window.history.pushState({pt:'top'},'')}
 function exitToast(){
  const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent='Press back again to exit';
  document.body.appendChild(t);
@@ -741,21 +741,21 @@ function exitToast(){
 }
 window.addEventListener('popstate',()=>{
  if(DEMO||hist()!=='base')return;
- history.replaceState({pt:'base'},'','#'+page);   /* base shows the page that is on screen, so nothing jumps */
+ window.history.replaceState({pt:'base'},'','#'+page);   /* base shows the page that is on screen, so nothing jumps */
  exitToast();clearTimeout(armT);armT=setTimeout(rearm,2500);
 });
 /* every in-app page change goes through here */
 function goTo(k){
  if(!k)return;
  if(hist()==='base')rearm();
- const h='#'+k,st=history.state||{};
+ const h='#'+k,st=window.history.state||{};
  if(location.hash===h)return;
  if(DEMO||(st.pt!=='top'&&st.pt!=='push')){location.hash=h;return}
  if(k.startsWith('book-')){
-  if(st.pt==='top')history.pushState({pt:'push',top:location.hash||'#'+startTab},'',h);
-  else history.replaceState(st,'',h);
- }else if(st.pt==='push'&&st.top===h){history.back();return}   /* back to the page under the book: the browser's own step */
- else history.replaceState(st,'',h);
+  if(st.pt==='top')window.history.pushState({pt:'push',top:location.hash||'#'+startTab},'',h);
+  else window.history.replaceState(st,'',h);
+ }else if(st.pt==='push'&&st.top===h){window.history.back();return}   /* back to the page under the book: the browser's own step */
+ else window.history.replaceState(st,'',h);
  changePage();
 }
 document.addEventListener('click',e=>{
@@ -769,11 +769,11 @@ document.addEventListener('click',e=>{
 function liveTo(k){
  if(hist()==='base')rearm();
  const h='#'+k;if(location.hash===h)return;
- history.replaceState(history.state,'',h);changePage(true);
+ window.history.replaceState(window.history.state,'',h);changePage(true);
 }
 function restoreTo(h){
  if(location.hash===h)return;
- history.replaceState(history.state,'',h||location.pathname+location.search);changePage(true);
+ window.history.replaceState(window.history.state,'',h||location.pathname+location.search);changePage(true);
 }
 window.addEventListener('resize',measureDock);
 document.addEventListener('touchstart',()=>{},{passive:true});
@@ -807,7 +807,7 @@ Gestures.init({
  at:()=>location.hash,
  live:liveTo,
  restore:restoreTo,
- settle(){const st=history.state;if(st&&st.pt==='push'&&location.hash===st.top)history.back()}
+ settle(){const st=window.history.state;if(st&&st.pt==='push'&&location.hash===st.top)window.history.back()}
 });
 
 /* demo mode: the tour (js/tour.js) drives the app through this small handle */
