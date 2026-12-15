@@ -731,8 +731,17 @@ window.addEventListener('hashchange',()=>{if(hist()==='base')return;changePage()
    which shows "Press back again to exit"; a second Back then leaves the app. */
 const hist=()=>window.history.state&&window.history.state.pt;
 if(!DEMO&&hist()!=='top'&&hist()!=='push'){window.history.replaceState({pt:'base'},'');window.history.pushState({pt:'top'},'')}
-let armT=0;
-function rearm(){clearTimeout(armT);if(hist()==='base')window.history.pushState({pt:'top'},'')}
+const EXIT_SHOW=1500,EXIT_WINDOW=2000;   /* ms: how long the message stays on screen / how long a second Back still exits */
+let armT=0,landed=0;   /* landed counts how often Back has reached base */
+/* the window is over: step forward onto the top step that is still there. A step the browser already has is never
+   skipped, unlike a new one pushed from a timer (Chrome ignores history steps a page adds without a tap). */
+function rearm(){
+ clearTimeout(armT);if(hist()!=='base')return;
+ const mine=landed;window.history.forward();
+ setTimeout(()=>{if(hist()==='base'&&landed===mine)window.history.pushState({pt:'top'},'')},300);   /* forward did nothing: push, as before (not if Back reached base again meanwhile) */
+}
+/* the person tapped or dragged while the message was up: leave base at once (a push made inside a tap is kept by the browser) */
+function leaveBase(){clearTimeout(armT);if(hist()==='base')window.history.pushState({pt:'top'},'')}
 function exitToast(){
  document.querySelectorAll('.exit-toast').forEach(x=>x.remove());
  const t=document.createElement('div');t.className='exit-toast';t.setAttribute('role','status');t.textContent='Press back again to exit';
@@ -740,17 +749,17 @@ function exitToast(){
  t.style.cssText='position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:60;max-width:calc(100vw - 32px);padding:10px 18px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;font-size:.92rem;line-height:1.3;box-shadow:0 10px 30px var(--shadow);opacity:0;transform:translate(-50%,16px);transition:opacity .25s,transform .25s;pointer-events:none';
  document.body.appendChild(t);
  requestAnimationFrame(()=>requestAnimationFrame(()=>{t.style.opacity='1';t.style.transform='translate(-50%,0)'}));
- setTimeout(()=>{t.style.opacity='0';t.style.transform='translate(-50%,16px)';setTimeout(()=>t.remove(),400)},2300);
+ setTimeout(()=>{t.style.opacity='0';t.style.transform='translate(-50%,16px)';setTimeout(()=>t.remove(),400)},EXIT_SHOW);
 }
 window.addEventListener('popstate',()=>{
  if(DEMO||hist()!=='base')return;
  window.history.replaceState({pt:'base'},'','#'+page);   /* base shows the page that is on screen, so nothing jumps */
- exitToast();clearTimeout(armT);armT=setTimeout(rearm,2500);
+ landed++;exitToast();clearTimeout(armT);armT=setTimeout(rearm,EXIT_WINDOW);
 });
 /* every in-app page change goes through here */
 function goTo(k){
  if(!k)return;
- if(hist()==='base')rearm();
+ leaveBase();
  const h='#'+k,st=window.history.state||{};
  if(location.hash===h)return;
  if(DEMO||(st.pt!=='top'&&st.pt!=='push')){location.hash=h;return}
@@ -770,7 +779,7 @@ document.addEventListener('click',e=>{
 });
 /* nav-bar drag: the page follows the finger, a bit quicker than a tap */
 function liveTo(k){
- if(hist()==='base')rearm();
+ leaveBase();
  const h='#'+k;if(location.hash===h)return;
  window.history.replaceState(window.history.state,'',h);changePage(true);
 }
