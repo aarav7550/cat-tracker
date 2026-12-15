@@ -723,52 +723,39 @@ function changePage(q){
   main.animate([{opacity:0,transform:'translateY(28px)'},{opacity:1,transform:'none'}],{duration:pi,easing:'cubic-bezier(.2,.7,.2,1)'});
  },po);
 }
-window.addEventListener('hashchange',()=>{if(hist()==='base')return;changePage()});
+window.addEventListener('hashchange',()=>changePage());
 
 /* ---- Back button ----
-   History is kept short: [base] [top = the first page] [push = a book opened from it].
-   Tabs swap the page in place (no new step), opening a book adds one step, and Back from the top page lands on "base",
-   which shows "Press back again to exit"; a second Back then leaves the app. */
+   Home is the bottom of the stack, like in most apps. Opening a tab or a book from Home adds one history step, so Back
+   from it lands on Home; Back from Home leaves the app with no warning. Moving between tabs swaps the page in place.
+   Steps are marked in history.state: pt 'top' = the first page, pt 'push' = a page opened on top of Home (top = the hash under it). */
 const hist=()=>window.history.state&&window.history.state.pt;
-if(!DEMO&&hist()!=='top'&&hist()!=='push'){window.history.replaceState({pt:'base'},'');window.history.pushState({pt:'top'},'')}
-const EXIT_SHOW=1500,EXIT_WINDOW=2000;   /* ms: how long the message stays on screen / how long a second Back still exits */
-let armT=0,landed=0;   /* landed counts how often Back has reached base */
-/* the window is over: step forward onto the top step that is still there. A step the browser already has is never
-   skipped, unlike a new one pushed from a timer (Chrome ignores history steps a page adds without a tap). */
-function rearm(){
- clearTimeout(armT);if(hist()!=='base')return;
- const mine=landed;window.history.forward();
- setTimeout(()=>{if(hist()==='base'&&landed===mine)window.history.pushState({pt:'top'},'')},300);   /* forward did nothing: push, as before (not if Back reached base again meanwhile) */
+if(!DEMO&&hist()!=='top'&&hist()!=='push'){
+ const first=location.hash.slice(1)||startTab;
+ if(first==='analytics'||first==='settings'){   /* opened straight on a tab: put Home beneath it, so Back goes Home */
+  window.history.replaceState({pt:'top'},'','#home');window.history.pushState({pt:'push',top:'#home'},'','#'+first);
+ }else window.history.replaceState({pt:'top'},'');
 }
-/* the person tapped or dragged while the message was up: leave base at once (a push made inside a tap is kept by the browser) */
-function leaveBase(){clearTimeout(armT);if(hist()==='base')window.history.pushState({pt:'top'},'')}
-function exitToast(){
- document.querySelectorAll('.exit-toast').forEach(x=>x.remove());
- const t=document.createElement('div');t.className='exit-toast';t.setAttribute('role','status');t.textContent='Press back again to exit';
- /* styled here, not in style.css, so it looks the same whatever stylesheet the phone has kept */
- t.style.cssText='position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:60;max-width:calc(100vw - 32px);padding:10px 18px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;font-size:.92rem;line-height:1.3;box-shadow:0 10px 30px var(--shadow);opacity:0;transform:translate(-50%,16px);transition:opacity .25s,transform .25s;pointer-events:none';
- document.body.appendChild(t);
- requestAnimationFrame(()=>requestAnimationFrame(()=>{t.style.opacity='1';t.style.transform='translate(-50%,0)'}));
- setTimeout(()=>{t.style.opacity='0';t.style.transform='translate(-50%,16px)';setTimeout(()=>t.remove(),400)},EXIT_SHOW);
+/* the history step for moving to page k. false = the browser's own Back does the move (hashchange then redraws the page) */
+function stepTo(k){
+ const h='#'+k,st=window.history.state||{},cur=location.hash.slice(1)||startTab;
+ if(st.pt==='push'){
+  if(st.top===h){window.history.back();return false}
+  window.history.replaceState(st,'',h);return true
+ }
+ if(cur==='home'){window.history.pushState({pt:'push',top:location.hash||'#home'},'',h);return true}
+ if(k.startsWith('book-'))window.history.pushState({pt:'push',top:location.hash||'#'+startTab},'',h);
+ else window.history.replaceState(st,'',h);
+ return true;
 }
-window.addEventListener('popstate',()=>{
- if(DEMO||hist()!=='base')return;
- window.history.replaceState({pt:'base'},'','#'+page);   /* base shows the page that is on screen, so nothing jumps */
- landed++;exitToast();clearTimeout(armT);armT=setTimeout(rearm,EXIT_WINDOW);
-});
 /* every in-app page change goes through here */
 function goTo(k){
  if(!k)return;
- leaveBase();
- const h='#'+k,st=window.history.state||{};
- if(location.hash===h)return;
- if(DEMO||(st.pt!=='top'&&st.pt!=='push')){location.hash=h;return}
- if(k.startsWith('book-')){
-  if(st.pt==='top')window.history.pushState({pt:'push',top:location.hash||'#'+startTab},'',h);
-  else window.history.replaceState(st,'',h);
- }else if(st.pt==='push'&&st.top===h){window.history.back();return}   /* back to the page under the book: the browser's own step */
- else window.history.replaceState(st,'',h);
- changePage();
+ finishLive();
+ if(location.hash==='#'+k)return;
+ const st=window.history.state||{};
+ if(DEMO||(st.pt!=='top'&&st.pt!=='push')){location.hash='#'+k;return}
+ if(stepTo(k))changePage();
 }
 document.addEventListener('click',e=>{
  if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
@@ -777,14 +764,30 @@ document.addEventListener('click',e=>{
  if(!k)return;
  e.preventDefault();goTo(k);
 });
-/* nav-bar drag: the page follows the finger, a bit quicker than a tap */
+/* nav-bar drag: the page follows the finger, a bit quicker than a tap. While dragging only the address changes; the
+   history step a tap would have made is made when the drag ends (finishLive), or after 700ms of holding still. */
+let live=null,liveT=0;
 function liveTo(k){
- leaveBase();
  const h='#'+k;if(location.hash===h)return;
+ if(!live)live={st:window.history.state,h:location.hash};
  window.history.replaceState(window.history.state,'',h);changePage(true);
+ clearTimeout(liveT);liveT=setTimeout(finishLive,700);
+}
+function finishLive(){
+ clearTimeout(liveT);
+ if(!live)return;
+ const from=live,fin=location.hash;live=null;
+ if(DEMO||fin===from.h)return;
+ const st=from.st||{};
+ if(st.pt==='push'&&st.top===fin){window.history.back();return}   /* the address already is the one under it, so nothing is redrawn */
+ window.history.replaceState(from.st,'',from.h||location.pathname+location.search);
+ stepTo(fin.slice(1));
 }
 function restoreTo(h){
+ clearTimeout(liveT);live=null;
  if(location.hash===h)return;
+ const st=window.history.state||{};
+ if(!DEMO&&st.pt==='push'&&st.top===h){window.history.back();return}   /* the drag was already turned into a step: take it back */
  window.history.replaceState(window.history.state,'',h||location.pathname+location.search);changePage(true);
 }
 window.addEventListener('resize',measureDock);
@@ -819,7 +822,7 @@ Gestures.init({
  at:()=>location.hash,
  live:liveTo,
  restore:restoreTo,
- settle(){const st=window.history.state;if(st&&st.pt==='push'&&location.hash===st.top)window.history.back()}
+ settle:finishLive
 });
 
 /* demo mode: the tour (js/tour.js) drives the app through this small handle */
