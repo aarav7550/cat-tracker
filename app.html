@@ -16,6 +16,11 @@
 <script>
 try{var t=localStorage.getItem('pt-theme')||'light';document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}
 </script>
+<script>
+/* plain demo, tour not answered yet: keep the sign-in card out of the way from the first paint.
+   js/tour.js removes demo-intro when the tutorial is over; the timer is only a safety if tour.js never loads */
+try{var q=new URLSearchParams(location.search);if(q.has('demo')&&q.get('demo')!=='app'&&!localStorage.getItem('ptd-tour')){document.documentElement.classList.add('demo-intro');setTimeout(function(){if(!window.startTour)document.documentElement.classList.remove('demo-intro')},6000)}}catch(e){}
+</script>
 <link rel="stylesheet" href="style.css">
 <link rel="modulepreload" href="js/vendor/firebase.js">
 

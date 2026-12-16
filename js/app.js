@@ -325,7 +325,7 @@ function homeView(){
    const[bd,bt]=cnt(allU(b)),[w1,w2]=split(bd,pBook(b),bt);
    return '<a class="card" href="#book-'+b.id+'" style="--i:'+(n++)+'"><div class="ch-top"><h3>'+b.name+'</h3><span class="meta">'+(bd===bt?'Complete':P(bd,bt)+'%')+'</span></div><div class="bar split"><i class="bk" data-w="'+w1+'"></i><i class="pr" data-w="'+w2+'"></i></div><div class="figs"><span><i class="sw ac"></i><b>'+bd+'</b> / '+bt+' problems</span><span><i class="sw"></i><b>'+pBook(b)+'</b> practice</span></div></a>';
   }).join('')+
-  '<div class="ch mix"><button class="row" data-mix aria-expanded="false"><span class="nm">Mixed practice</span><span class="n" data-t="gn-'+s.id+'">'+prac.gen[s.id]+'</span><span class="chev"></span></button><div class="pw"><div class="pi"><div class="panel"><p class="meta">Mock tests and mixed sheets.</p><div class="stepper"><button data-step="g:'+s.id+':-1" aria-label="Remove one">−</button><span data-t="gen-'+s.id+'">'+prac.gen[s.id]+'</span><button data-step="g:'+s.id+':1" aria-label="Add one">+</button></div></div></div></div></div></div></section>';
+  '<div class="ch mix"><button class="row" data-mix aria-expanded="false"><span class="nm">Mixed practice</span><span class="n" data-t="gn-'+s.id+'">'+prac.gen[s.id]+'</span><span class="chev"></span></button><div class="pw"><div class="pi"><div class="panel"><p class="meta">Count each question you solve in mock tests and mixed sheets.</p><div class="stepper"><button data-step="g:'+s.id+':-1" aria-label="Remove one">−</button><span data-t="gen-'+s.id+'">'+prac.gen[s.id]+'</span><button data-step="g:'+s.id+':1" aria-label="Add one">+</button></div></div></div></div></div></div></section>';
  }).join('');
 }
 

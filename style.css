@@ -425,4 +425,6 @@ input{-webkit-user-select:text;user-select:text}
 .toast button{border:0;border-radius:10px;min-height:40px;font:inherit;font-weight:700}
 .toast .go{padding:0 16px;background:var(--qa);color:var(--qa-on)}
 .toast .x{width:40px;padding:0;background:none;color:var(--mute);font-size:1.3rem}
-.touring .signcard{display:none}
+.touring .signcard,.demo-intro .signcard{display:none}
+.mix .stepper span{min-width:6.5rem}
+.mix .stepper span::after{content:" questions";font-size:.84rem;font-weight:500;color:var(--mute)}
