@@ -1,4 +1,4 @@
-/* js/gestures.js: edge rail (subjects on Home, chapters inside a book), nav-bar drag and the gesture demo.
+/* js/gestures.js: edge rail (subjects on Home, chapters inside a book), nav-bar drag and the gesture practice (hold-and-slide, done by the user).
    The rail is a straight port of the mockup artifact's rail. Loaded by app.html before app.js.
    app.js calls Gestures.init(host) once and Gestures.sync() after every screen change.
    Its own styles are injected here, so style.css does not need to know about it. */
@@ -17,7 +17,6 @@
      Every item stays reachable anyway: near the top or bottom of the screen the travel shrinks (see railOpen). */
   var RAILP = 58, RAILG = 1.6, CHDRAG = 260, CHMAX = 40, CHMIN = 14, HOLD = 230, NAVHOLD = 250;
   var H = null, rail, ball, demoS = null;
-  var RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var ls = { get: function (k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set: function (k, v) { try { localStorage.setItem(k, v) } catch (e) {} } };
 
   var CSS = '\
@@ -37,20 +36,23 @@ html.rail-on .edge{display:block}\
 .ball.on{transform:scale(1);opacity:1}\
 .dock.drag{transform:scale(1.04)}\
 html.gd-on{overflow:hidden}\
-html.gd-on .rail{z-index:9100}\
+html.gd-on .rail{z-index:9100;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}\
 .gd{position:fixed;inset:0;z-index:9000;opacity:0;transition:opacity .3s;touch-action:none;-webkit-user-select:none;user-select:none;pointer-events:none}\
 .gd.in{opacity:1}\
 .gd svg.gd-dim{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\
 .gd-mid{position:absolute;top:0;bottom:0;left:56px;right:56px;pointer-events:auto}\
-.gd .rl{opacity:0;pointer-events:none;transition:none}\
-.gd .rl.sel{transition:none}\
-.gd-ball{position:fixed;width:68px;height:68px;margin:-34px 0 0 -34px;border-radius:50%;box-sizing:border-box;border:4px solid #fff;background:rgba(255,255,255,.3);box-shadow:0 6px 20px rgba(0,0,0,.45);opacity:0;pointer-events:none}\
-.gd-ring{position:fixed;width:68px;height:68px;margin:-34px 0 0 -34px;border-radius:50%;box-sizing:border-box;border:3px solid #fff;opacity:0;pointer-events:none}\
-.gd.live .gd-ball,.gd.live .gd-ring,.gd.live .rl{opacity:0!important}\
-.gd-card{position:absolute;left:50%;bottom:calc(36px + env(safe-area-inset-bottom,0px));width:min(320px,calc(100% - 128px));transform:translateX(-50%);padding:16px 16px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:0 14px 34px var(--shadow);text-align:center;pointer-events:auto}\
-.gd-card b{display:block;font-size:1.02rem}\
-.gd-card p{margin:6px 0 0;color:var(--mute);font-size:.9rem;min-height:2.6em}\
-.gd-act{display:flex;gap:8px;justify-content:center;margin-top:12px}\
+.gd-pulse{position:absolute;left:calc(100% - 28px);top:45%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:#fff;pointer-events:none;display:none;animation:gdp 1.6s ease-out infinite}\
+.gd.ph-hold .gd-pulse{display:block}\
+@keyframes gdp{0%{box-shadow:0 0 0 0 rgba(255,255,255,.6)}100%{box-shadow:0 0 0 40px rgba(255,255,255,0)}}\
+.gd-skip{position:absolute;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);pointer-events:auto;font:inherit;font-size:.95rem;font-weight:600;color:#fff;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:9px 22px}\
+.gd-hd{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 15vh);z-index:9200;padding:0 64px;text-align:center;color:#fff;pointer-events:none;opacity:0;transition:opacity .3s}\
+.gd-hd.in{opacity:1}\
+.gd-b{display:inline-block;max-width:100%;padding:12px 22px;border-radius:18px;background:rgba(6,8,12,.9)}\
+.gd-hd.pop .gd-b{animation:gdh .3s ease-out}\
+@keyframes gdh{from{opacity:0;transform:translateY(8px)}}\
+.gd-t{display:block;font-size:1.7rem;font-weight:800;line-height:1.2}\
+.gd-s{display:block;margin-top:8px;font-size:1.05rem;font-weight:600;color:rgba(255,255,255,.88)}\
+.gd-s:empty{display:none}\
 ';
 
   /* ---------------- setup ---------------- */
@@ -70,6 +72,7 @@ html.gd-on .rail{z-index:9100}\
   function sync() {
     if (!H) return;
     document.documentElement.classList.toggle('rail-on', !!(H.on() && H.list()));
+    maybeChapters();
   }
 
   /* ---------------- edge rail (ported from the artifact) ---------------- */
@@ -95,7 +98,7 @@ html.gd-on .rail{z-index:9100}\
     var stp = st.step, topY = (parseFloat(getComputedStyle(document.documentElement).paddingTop) || 0) + 24, up = st.p0, dn = st.n - 1 - st.p0;
     st.tUp = up ? Math.min(stp, Math.max(24, st.y0 - topY) * .85 / up) : stp;
     st.tDn = dn ? Math.min(stp, Math.max(24, innerHeight - 24 - st.y0) * .85 / dn) : stp;
-    if (demoS) demoS.el.classList.add('live');
+    if (demoS) pracSlide();
     rail.classList.add('on'); H.sfx.tab(); railMove(st, side);
   }
   function railMove(st, side) {
@@ -117,32 +120,34 @@ html.gd-on .rail{z-index:9100}\
   }
   function railClose(st, commit) {
     rail.classList.remove('on'); ball.classList.remove('on');
-    if (demoS) demoS.el.classList.remove('live');
-    if (!commit) return;
-    var L = st.L;
-    if (L) {
-      if (L.kind === 'chapters') { if (st.sel !== L.current && (st.sel !== st.p0 || st.moved)) H.pick('chapters', st.sel) }   /* open the chapter you let go on */
-      else if (st.sel !== L.at) H.pick('subjects', st.sel);
+    if (commit) {
+      var L = st.L;
+      if (L) {
+        if (L.kind === 'chapters') { if (st.sel !== L.current && (st.sel !== st.p0 || st.moved)) H.pick('chapters', st.sel) }   /* open the chapter you let go on */
+        else if (st.sel !== L.at) H.pick('subjects', st.sel);
+      }
     }
-    if (demoS) demoRailUsed();
+    if (demoS) pracEnd(commit && st.moved);   /* the practice counts a slide that really moved the highlight */
   }
   function railBind(e, side) {
     var st = null;
     e.addEventListener('touchstart', function (ev) {
       if (ev.touches.length !== 1 || st) return;
+      if (demoS && (side !== 'r' || demoS.closing)) return;   /* the practice asks for the right edge only */
       var t = ev.touches[0];
       st = { x: t.clientX, y: t.clientY, x0: t.clientX, y0: t.clientY, on: false, moved: false, sel: 0 };
       var me = st; st.timer = setTimeout(function () { if (st === me) railOpen(me, side) }, HOLD);
     }, { passive: true });
     e.addEventListener('touchmove', function (ev) {
       if (!st) return; var t = ev.touches[0]; st.x = t.clientX; st.y = t.clientY;
-      if (!st.on) { if (Math.hypot(st.x - st.x0, st.y - st.y0) > 10) { clearTimeout(st.timer); st = null } return }
+      if (!st.on) { if (Math.hypot(st.x - st.x0, st.y - st.y0) > 10) { clearTimeout(st.timer); st = null; if (demoS) pracMiss() } return }
       if (ev.cancelable) ev.preventDefault();
       railMove(st, side);
     }, { passive: false });
     var end = function (ev) {
       if (!st) return; clearTimeout(st.timer); var x = st; st = null;
       if (x.on) { railClose(x, ev.type === 'touchend'); return }
+      if (demoS) { pracMiss(); return }   /* during the practice a quick tap must not open whatever sits under the edge */
       if (ev.type === 'touchend' && document.elementFromPoint) {   /* a quick tap: pass it on to whatever sits under the edge zone */
         e.style.pointerEvents = 'none'; var u = document.elementFromPoint(x.x0, x.y0); e.style.pointerEvents = '';
         if (u && u !== document.body && u !== document.documentElement) { if (ev.cancelable) ev.preventDefault(); u.click() }
@@ -197,103 +202,102 @@ html.gd-on .rail{z-index:9100}\
     }
   }
 
-  /* ---------------- gesture demo ---------------- */
-  var SEEN = 'pt-gdemo';
-  function maybeDemo() {
-    if (!H || demoS || ls.get(SEEN) || !H.on() || !H.list() || H.list().kind !== 'subjects') return;
-    demo({});
+  /* ---------------- gesture practice ----------------
+     The user does the gesture instead of watching it. The screen goes dark, a short header asks for a hold on the right edge,
+     the real rail opens under the finger, and a second header asks for a slide. It is done when the finger lets go after the
+     highlight has moved. Two practices, each shown once per device:
+       subjects  on Home, after the tour (maybeDemo, or demo from the tour / Replay)
+       chapters  the first time a book is opened after that (sync calls maybeChapters)
+     demo() (tour end, Replay) makes the chapter practice pending again. */
+  var SEEN_S = 'pt-gp-subj', SEEN_C = 'pt-gp-chap';
+  var HEAD = { hold: 'Hold the right edge', slide: 'Now slide up or down, then let go', retry: 'Hold, slide up or down, then let go', done: 'Nicely done' };
+  var NUDGE = 'Press and keep your finger down';
+  function tutorial() {   /* the tour (or its welcome card) is still on: no practice yet */
+    var c = document.documentElement.classList;
+    return c.contains('touring') || c.contains('demo-intro') || !!document.querySelector('.tr-wel');
   }
-  function demo(opts) {
+  function maybeDemo() {
+    if (!H || demoS || ls.get(SEEN_S) || !H.on() || tutorial()) return;
+    var L = H.list(); if (!L || L.kind !== 'subjects') return;
+    start({}, 'subjects');
+  }
+  function demo(opts) {   /* explicit start (tour finished or skipped, Replay): always shows, and the chapter practice becomes pending again */
     opts = opts || {};
     if (!H || demoS || !H.on()) { if (opts.onClose) opts.onClose(); return }
-    var go = function () { start(opts) };
+    ls.set(SEEN_C, '');
+    var go = function () { start(opts, 'subjects') };
     var L = H.list();
     if (!L || L.kind !== 'subjects') { H.home(); setTimeout(go, 450) } else go();
+  }
+  var chT = 0;
+  function maybeChapters() {   /* called by sync(): the first book opened after the subject practice */
+    clearTimeout(chT);
+    if (!H || demoS || ls.get(SEEN_C) || !ls.get(SEEN_S) || !H.on()) return;
+    var L = H.list(); if (!L || L.kind !== 'chapters') return;
+    chT = setTimeout(function () {   /* let the page change settle, then check again */
+      var L2 = H.list();
+      if (demoS || ls.get(SEEN_C) || !H.on() || tutorial() || !L2 || L2.kind !== 'chapters' || L2.items.length < 2) return;
+      start({}, 'chapters');
+    }, 700);
   }
   function rr(x, y, w, h, r) {
     return 'M' + (x + r) + ' ' + y + 'H' + (x + w - r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + w) + ' ' + (y + r) + 'V' + (y + h - r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + w - r) + ' ' + (y + h) + 'H' + (x + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + x + ' ' + (y + h - r) + 'V' + (y + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + r) + ' ' + y + 'Z';
   }
-  function drawDim() {
+  function drawDim() {   /* dark screen with one lit strip: the right edge */
     var W = innerWidth, Hh = innerHeight, svg = demoS.svg, m = 5, w = 56 - m, r = 22;
-    var hole1 = rr(m, m, w, Hh - 2 * m, r), hole2 = rr(W - 56, m, w, Hh - 2 * m, r);
+    var hole = rr(W - 56, m, w, Hh - 2 * m, r);
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + Hh);
-    svg.innerHTML = '<path fill="rgba(6,8,12,.8)" fill-rule="evenodd" d="M0 0H' + W + 'V' + Hh + 'H0Z ' + hole1 + ' ' + hole2 + '"/>' +
-      '<path d="' + hole1 + '" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2"/><path d="' + hole2 + '" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2"/>';
+    svg.innerHTML = '<path fill="rgba(6,8,12,.93)" fill-rule="evenodd" d="M0 0H' + W + 'V' + Hh + 'H0Z ' + hole + '"/>' +
+      '<path d="' + hole + '" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2"/>';
   }
-  var MSG = [
-    'Press and hold the very edge of the screen.',
-    'The list opens next to your finger.',
-    'Slide up or down to pick.',
-    'Let go to open it. Inside a book, the same gesture switches chapters.'
-  ];
-  function start(opts) {
-    var L = H.list(), items = L ? L.items : [{ label: 'Quants' }, { label: 'LRDI' }, { label: 'VARC' }];
-    var at = L ? L.at : 0;
+  function say(t, s) {   /* header text, with an optional second line */
+    var d = demoS; if (!d) return;
+    d.hd.querySelector('.gd-t').textContent = t;
+    d.hd.querySelector('.gd-s').textContent = s || '';
+    d.hd.classList.remove('pop'); void d.hd.offsetWidth; d.hd.classList.add('pop');
+  }
+  function setPhase(p, text) {
+    var d = demoS; if (!d) return;
+    clearTimeout(d.idle);
+    d.phase = p;
+    d.el.classList.remove('ph-hold', 'ph-slide', 'ph-done'); d.el.classList.add('ph-' + p);
+    say(text || HEAD[p]);
+    if (p === 'hold') d.idle = setTimeout(pracMiss, 6000);   /* nothing happening for 6 seconds: a hint */
+  }
+  function pracMiss() {   /* a quick tap, a move before the hold was long enough, or nothing for a while: say how to hold */
+    var d = demoS; if (!d || d.closing || d.phase !== 'hold') return;
+    say(d.hd.querySelector('.gd-t').textContent, NUDGE);
+  }
+  function pracSlide() {   /* the hold worked and the rail is open */
+    var d = demoS; if (!d || d.closing) return;
+    setPhase('slide');
+  }
+  function pracEnd(moved) {   /* the finger let go */
+    var d = demoS; if (!d || d.closing) return;
+    if (moved) { d.closing = true; setPhase('done'); setTimeout(finish, 1100) }
+    else setPhase('hold', HEAD.retry);
+  }
+  function start(opts, kind) {
     var el = document.createElement('div'); el.className = 'gd';
-    el.innerHTML = '<svg class="gd-dim" aria-hidden="true"></svg><div class="gd-mid"></div><i class="gd-ring"></i><i class="gd-ball"></i>' +
-      '<div class="gd-card" role="dialog" aria-label="Edge gesture"><b>Switch from the edge</b><p class="gd-m"></p><div class="gd-act"><button class="btn gd-skip" type="button">Skip</button><button class="btn solid gd-ok" type="button">Got it</button></div></div>';
-    document.body.append(el);
-    var ballEl = el.querySelector('.gd-ball'), ringEl = el.querySelector('.gd-ring'), msg = el.querySelector('.gd-m');
-    var pills = items.map(function (it) {
-      var p = document.createElement('div'); p.className = 'rl'; if (it.style) p.style.cssText = it.style;
-      var sp = document.createElement('span'); sp.textContent = it.label; p.append(sp); el.insertBefore(p, ringEl); return p;
-    });
-    pills.forEach(function (p) { p.style.width = 'max-content' });
-    var PW = Math.min(Math.max.apply(null, pills.map(function (p) { return p.getBoundingClientRect().width })), innerWidth - 150);
-    demoS = { el: el, svg: el.querySelector('.gd-dim'), opts: opts, raf: 0, t0: 0, closing: false, msgI: -1 };
+    el.innerHTML = '<svg class="gd-dim" aria-hidden="true"></svg><div class="gd-mid"></div><i class="gd-pulse"></i><button class="gd-skip" type="button">Skip</button>';
+    var hd = document.createElement('div'); hd.className = 'gd-hd'; hd.setAttribute('role', 'status');
+    hd.innerHTML = '<div class="gd-b"><b class="gd-t"></b><span class="gd-s"></span></div>';
+    document.body.append(el, hd);
+    demoS = { el: el, hd: hd, svg: el.querySelector('.gd-dim'), opts: opts, kind: kind, phase: '', closing: false, idle: 0 };
     document.documentElement.classList.add('gd-on');
     drawDim();
-    requestAnimationFrame(function () { el.classList.add('in') });
-    var DUR = 6400, STP = RAILP / RAILG;
-    function ease(k) { return k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2 }
-    function frame(now) {
-      if (!demoS || demoS.closing) return;
-      if (!demoS.t0) demoS.t0 = now;
-      var t = RM ? 2400 : (now - demoS.t0) % DUR, loop = RM ? 0 : Math.floor((now - demoS.t0) / DUR);
-      var right = loop % 2 === 0;   /* starts on the right edge, then alternates */
-      var W = innerWidth, Hh = innerHeight, cy = Hh * .45, ex = right ? W - 28 : 28;
-      var dy = 0, bo = 0, bs = 1, ro = 0, rs = 1, po = 0, phase = 0;
-      if (t < 900) { phase = 0; var k = t / 900; bo = Math.min(1, k * 4); bs = 1 - .12 * ease(k); ro = (1 - k) * .9; rs = 1 + k * .9 }
-      else if (t < 1300) { phase = 1; bo = 1; bs = .88; po = (t - 900) / 400 }
-      else if (t < 4300) {
-        phase = 2; bo = 1; bs = .88; po = 1;
-        var k2 = (t - 1300) / 3000;
-        dy = k2 < .33 ? ease(k2 / .33) * STP * 2.2 : k2 < .83 ? STP * 2.2 - ease((k2 - .33) / .5) * STP * 4.4 : -STP * 2.2 + ease((k2 - .83) / .17) * STP * 2.2;
-      } else if (t < 5400) { phase = 3; bo = Math.max(0, 1 - (t - 4300) / 700); bs = .88; po = 1 - Math.max(0, (t - 4900) / 500) }
-      else { phase = 3; bo = 0; po = 0 }
-      var y = cy + dy, n = items.length;
-      var pos = Math.max(0, Math.min(n - 1, at + dy / STP)), sel = Math.round(pos);
-      ballEl.style.left = ex + 'px'; ballEl.style.top = y + 'px'; ballEl.style.opacity = String(bo); ballEl.style.transform = 'scale(' + bs + ')';
-      ringEl.style.left = ex + 'px'; ringEl.style.top = y + 'px'; ringEl.style.opacity = String(ro); ringEl.style.transform = 'scale(' + rs + ')';
-      pills.forEach(function (p, i) {
-        p.style.top = (y + (i - pos) * RAILP - 24) + 'px';
-        p.style.left = (right ? W - 128 - PW : 128) + 'px'; p.style.right = 'auto';
-        p.classList.toggle('l', !right); p.classList.toggle('r', right);
-        p.style.opacity = String(po);
-        p.classList.toggle('sel', i === sel);
-      });
-      if (demoS.msgI !== phase) { demoS.msgI = phase; msg.textContent = MSG[phase] }
-      if (!RM) demoS.raf = requestAnimationFrame(frame);
-    }
-    demoS.raf = requestAnimationFrame(frame);
-    el.querySelector('.gd-ok').addEventListener('click', function () { finish() });
+    setPhase('hold');
+    requestAnimationFrame(function () { el.classList.add('in'); hd.classList.add('in') });
     el.querySelector('.gd-skip').addEventListener('click', function () { finish() });
-  }
-  function demoRailUsed() {
-    if (!demoS || demoS.closing) return;
-    demoS.el.querySelector('.gd-m').textContent = 'That is it. You have got it.';
-    cancelAnimationFrame(demoS.raf);
-    demoS.closing = true;
-    setTimeout(finish, 900);
   }
   function finish() {
     var s = demoS; if (!s) return;
-    s.closing = true; cancelAnimationFrame(s.raf);
-    ls.set(SEEN, '1');
-    s.el.classList.remove('in');
+    s.closing = true; clearTimeout(s.idle);
+    ls.set(s.kind === 'chapters' ? SEEN_C : SEEN_S, '1');
+    s.el.classList.remove('in'); s.hd.classList.remove('in');
     document.documentElement.classList.remove('gd-on');
     demoS = null;
-    setTimeout(function () { s.el.remove(); if (s.opts.onClose) s.opts.onClose() }, 320);
+    setTimeout(function () { s.el.remove(); s.hd.remove(); if (s.opts.onClose) s.opts.onClose() }, 320);
   }
 
   window.Gestures = { init: init, sync: sync, demo: demo, maybeDemo: maybeDemo, active: function () { return !!demoS } };

@@ -79,7 +79,7 @@
         return c && r.length >= 3 ? [c, r[0], r[1], r[2]] : ag(1);
       } },
     { title: 'You are ready',
-      msg: 'That is the tour. The demo data resets when you finish, then a quick look at the edge gesture.',
+      msg: 'That is the tour. The demo data resets when you finish, then you try the edge gesture yourself.',
       next: true, last: true }
   ];
 
@@ -259,7 +259,7 @@
 
   function loop() { frame(); raf = requestAnimationFrame(loop); }
 
-  /* what happens after the tour: the edge-gesture demo always follows, whether the tour was finished or skipped.
+  /* what happens after the tour: the edge-gesture practice always follows, whether the tour was finished or skipped.
      A replay that started from the real app then returns there. */
   function afterTour() {
     setTimeout(function () {
