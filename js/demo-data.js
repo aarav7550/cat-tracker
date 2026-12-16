@@ -5,7 +5,7 @@
    tour: the chapter the guided tour works in. Leave it completely empty here: the tour marks its first section live. */
 window.DEMO_SEED = {
   subject: 'lrdi',
-  tour: { book: 'lrdi-rsm4', ch: 4 },
+  tour: { book: 'lrdi-rsm4', ch: 2 },
   days: 42,
   marks: [
     ['qa-rsm1', 0, 'tyl', 1, 15], ['qa-rsm1', 0, 'sd1', 1, 25], ['qa-rsm1', 0, 'sd2', 26, 50], ['qa-rsm1', 0, 'sd3', 51, 75],
@@ -13,8 +13,7 @@ window.DEMO_SEED = {
     ['qa-rsm1', 2, 'tyl', 1, 15], ['qa-rsm1', 2, 'sd1', 1, 12],
     ['lrdi-rsm4', 0, 'sd1', 1, 50], ['lrdi-rsm4', 0, 'sd2', 51, 75],
     ['qa-rsm2', 0, 'tyl', 1, 15], ['qa-rsm2', 0, 'sd1', 1, 25], ['qa-rsm2', 0, 'sd2', 26, 35],
-    ['lrdi-rsm4', 1, 'sd1', 1, 23],
-    ['lrdi-rsm4', 2, 'sd1', 1, 12]
+    ['lrdi-rsm4', 1, 'sd1', 1, 23]
   ],
   practice: [['qa-rsm1', 0, 12], ['qa-rsm1', 1, 6], ['lrdi-rsm4', 0, 4]],
   general: { qa: 3, lrdi: 2, varc: 0 }

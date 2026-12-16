@@ -18,8 +18,8 @@
   var grp = function (i) { return $$('.ch.open [data-set="0"] .gx')[i]; };
 
   var STEPS = [
-    { title: 'Log a mock test',
-      msg: 'Mock tests and mixed sheets are counted under Mixed practice. Tap it, then tap + to add one. Hold + to add many quickly.',
+    { title: 'Log mixed practice',
+      msg: 'Questions from mock tests and mixed sheets are counted under Mixed practice. Tap it, then tap + once for each question you solved. Hold + to add many quickly.',
       page: 'home', el: mixEl,
       settle: true, keep: true,
       snap: function () { return PT.prac.gen.lrdi; },
@@ -42,8 +42,8 @@
       page: 'book', chapter: true,
       el: function () { return grp(0); },
       ok: function () { var e = grp(0); return !!e && e.classList.contains('done'); } },
-    { title: 'Mark one by one',
-      msg: 'Press and hold a dashed box to open its questions, then tap one of them.',
+    { title: 'Long press a dashed box',
+      msg: 'Press and hold a dashed box until it opens, then tap a question inside it.',
       page: 'book', chapter: true, hold: true,
       el: function () { return $('.xrow.open .xin') || grp(1); },
       ok: function () { return $$('.xrow .xin .u.done').length >= 1; } },
@@ -255,7 +255,19 @@
      A replay that started from the real app then returns there. */
   function afterTour() {
     setTimeout(function () {
-      window.Gestures.demo({ onClose: function () { if (PT.flags.FROM_APP) location.href = 'app.html'; } });
+      var fin = false;
+      /* the whole tutorial is over: show the sign-in card again. The Home page is rendered again too, because the
+         card is only built when Home is drawn, so a card that was hidden from the first paint would never come back. */
+      function done(redraw) {
+        if (fin) return; fin = true;
+        document.documentElement.classList.remove('demo-intro');
+        if (redraw && !PT.flags.FROM_APP && PT.page === 'home' && !PT.curB) {
+          PT.rerender();
+          if (window.Gestures && Gestures.sync) Gestures.sync();
+        }
+      }
+      setTimeout(function () { done(false); }, 30000);   /* safety: never keep the card hidden if the gesture demo does not report back */
+      window.Gestures.demo({ onClose: function () { done(true); if (PT.flags.FROM_APP) location.href = 'app.html'; } });
     }, 520);
   }
 
@@ -274,7 +286,7 @@
     if (root) return;
     var w = $('.tr-wel'); if (w) { w.classList.add('out'); setTimeout(function () { w.remove(); }, 250); }
     PT.reset();
-    document.documentElement.classList.add('touring');   /* hides the sign-in box until the tour ends */
+    document.documentElement.classList.add('touring', 'demo-intro');   /* hides the sign-in card until the tour and the gesture demo are over */
     navAt = actAt = 0;
     build(); go(0); loop();
   }
