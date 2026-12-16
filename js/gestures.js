@@ -4,7 +4,18 @@
    Its own styles are injected here, so style.css does not need to know about it. */
 (function () {
   'use strict';
-  var RAILP = 58, RAILG = 2.1, CHSTEP = 31, CHMIN = 14, HOLD = 230, NAVHOLD = 260;
+  /* ---- TUNING (edit these, reload the page on your phone) ----
+     Subjects rail (Home):
+       RAILP  px between two names on screen (looks only; the demo follows it too)
+       RAILG  list speed vs finger. Finger travel per subject = RAILP / RAILG.
+              LOWER RAILG = less sensitive (more finger travel per subject), HIGHER = more sensitive.
+     Chapter wheel (inside a book), travel per chapter = CHDRAG / (chapters - 1), kept between CHMIN and CHMAX:
+       CHDRAG  finger travel (px) you want for the WHOLE book. Bigger = less sensitive for every book.
+       CHMAX   most finger travel per chapter. Small books stop here, so they never feel twitchy.
+       CHMIN   least finger travel per chapter. Big books stop here, so one chapter is always hittable.
+     A book with more chapters than CHDRAG / CHMIN + 1 (about 19 now) just needs a longer drag: lower CHMIN or raise CHDRAG.
+     Every item stays reachable anyway: near the top or bottom of the screen the travel shrinks (see railOpen). */
+  var RAILP = 58, RAILG = 1.6, CHDRAG = 260, CHMAX = 40, CHMIN = 14, HOLD = 230, NAVHOLD = 250;
   var H = null, rail, ball, demoS = null;
   var RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var ls = { get: function (k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set: function (k, v) { try { localStorage.setItem(k, v) } catch (e) {} } };
@@ -64,7 +75,7 @@ html.gd-on .rail{z-index:9100}\
   /* ---------------- edge rail (ported from the artifact) ---------------- */
   function stepFor(L) {
     if (L.kind !== 'chapters') return RAILP / RAILG;
-    return Math.max(CHMIN, Math.min(CHSTEP, CHSTEP * Math.pow(4 / Math.max(1, L.items.length - 1), .65)));
+    return Math.max(CHMIN, Math.min(CHMAX, CHDRAG / Math.max(1, L.items.length - 1)));
   }
   function railOpen(st, side) {
     var L = H.list(); if (!L) return;

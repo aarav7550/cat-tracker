@@ -313,7 +313,7 @@ let page='home',curB=null,curS=null,openCh=null,xg=null,xEl=null;
 /* Home shows one subject at a time (picked from the screen edge). HS.i is that subject; gest is the Settings switch. */
 const HS={i:0};let gest=true;
 try{gest=localStorage.getItem('pt-gest')!=='off';if(!DEMO)HS.i=Math.max(0,Math.min(SUBJ.length-1,+localStorage.getItem('pt-subj')||0))}catch(e){}
-if(DEMO)HS.i=Math.max(0,SUBJ.findIndex(s=>s.id===SEED.subject));
+if(DEMO)HS.i=0;   /* the demo opens on the first tab like the app does; the tour moves itself to its subject */
 const saveSubj=()=>{if(DEMO)return;try{localStorage.setItem('pt-subj',HS.i)}catch(e){}};
 
 const SNAME={qa:'Quants',lrdi:'LRDI',varc:'VARC'};
@@ -828,7 +828,7 @@ Gestures.init({
 /* demo mode: the tour (js/tour.js) drives the app through this small handle */
 function resetDemo(){
  buildDemo();last={b:BOOKS[0].id,c:0};hasLast=false;openCh=null;xg=null;
- HS.i=Math.max(0,SUBJ.findIndex(s=>s.id===SEED.subject));
+ HS.i=0;
 }
 if(DEMO){
  window.PT={

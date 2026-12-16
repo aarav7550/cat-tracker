@@ -16,6 +16,14 @@
   var chOpen = function () { return !!$('.ch.open[data-ci="' + TC + '"]'); };
   var chPrac = function () { return PT.prac.ch[LRDI][TC]; };
   var grp = function (i) { return $$('.ch.open [data-set="0"] .gx')[i]; };
+  /* the questions the tour uses; if the open chapter has no such unit, the old first-single / first-box picks are used */
+  var single = function () {
+    return $$('.ch.open .units>.u[data-k]').filter(function (e) { return e.textContent.trim() === '21'; })[0]
+      || $('.ch.open [data-set="0"] .units>.u[data-k]');
+  };
+  var dashed = function (label, i) {
+    return $$('.ch.open .units .gx').filter(function (e) { return e.textContent.replace(/\s/g, '').replace('-', '\u2013') === label; })[0] || grp(i);
+  };
 
   var STEPS = [
     { title: 'Log mixed practice',
@@ -35,17 +43,17 @@
     { title: 'Mark a question',
       msg: 'Tap a number to mark that question done.',
       page: 'book', chapter: true,
-      el: function () { return $('.ch.open [data-set="0"] .units>.u[data-k]'); },
-      ok: function () { var e = $('.ch.open [data-set="0"] .units>.u[data-k]'); return !!e && e.classList.contains('done'); } },
+      el: single,
+      ok: function () { var e = single(); return !!e && e.classList.contains('done'); } },
     { title: 'Mark a group',
       msg: 'A dashed box is a puzzle with its questions. Tap it to mark them all at once.',
       page: 'book', chapter: true,
-      el: function () { return grp(0); },
-      ok: function () { var e = grp(0); return !!e && e.classList.contains('done'); } },
+      el: function () { return dashed('19\u201320', 0); },
+      ok: function () { var e = dashed('19\u201320', 0); return !!e && e.classList.contains('done'); } },
     { title: 'Long press a dashed box',
       msg: 'Press and hold a dashed box until it opens, then tap a question inside it.',
       page: 'book', chapter: true, hold: true,
-      el: function () { return $('.xrow.open .xin') || grp(1); },
+      el: function () { return $('.xrow.open .xin') || dashed('22\u201325', 1); },
       ok: function () { return $$('.xrow .xin .u.done').length >= 1; } },
     { title: 'Add practice',
       msg: 'Extra questions you solve on this topic are counted here, apart from the book. Tap + to add one. Hold it to count faster.',
