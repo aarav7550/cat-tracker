@@ -342,7 +342,7 @@ function bookView(b){
  '<p class="hint">Tap a group to mark all of it. Hold a dashed group to mark its questions one by one.'+(gest?' Hold the edge of the screen to jump between chapters.':'')+'</p>'+
  '<div class="list">'+b.chs.map((c,i)=>
   '<div class="ch'+(openCh===i?' open':'')+'" data-ci="'+i+'" style="--i:'+(i+1)+'"><button class="row" data-ch="'+i+'" aria-expanded="'+(openCh===i)+'"><span class="nm">Chapter '+(i+1)+': '+c.name+'</span>'+
-  '<span class="bw"><span class="bar sm split"><i class="bk" data-f="c'+i+'-bk"></i><i class="pr" data-f="c'+i+'-pr"></i></span></span><span class="n" data-t="c'+i+'"></span><span class="chev"></span></button>'+
+  '<span class="bw"><span class="bar sm split"><i class="bk" data-f="c'+i+'-bk"></i><i class="pr" data-f="c'+i+'-pr"></i></span></span><span class="n"><b data-t="c'+i+'"></b><span data-t="c'+i+'s"></span></span><span class="chev"></span></button>'+
   '<div class="pw"><div class="pi"><div class="panel">'+
   '<p class="meta cq" data-t="cq'+i+'"></p><div class="prow"><div><b>Practice questions</b><p class="meta">Extra questions on this topic.</p></div>'+
   '<div class="stepper"><button data-step="c:'+i+':-1" aria-label="Remove one">−</button><span data-t="cp'+i+'"></span><button data-step="c:'+i+':1" aria-label="Add one">+</button></div></div>'+c.sets.map((st,j)=>
@@ -375,7 +375,7 @@ function paintBook(bars){
  if(bars){B('b-bk',bw);B('b-pr',pw)}
  b.chs.forEach((c,i)=>{
   const[cd,ct]=cnt(cu(c)),cp=prac.ch[b.id][i],cset=sdc(c.sets),[w1,w2]=split(cd,cp,ct);
-  T('c'+i,cset[0]+' / '+cset[1]+' SD');T('cp'+i,String(cp));T('cq'+i,ct+' problems · '+qc(cu(c))[1]+' questions in the book');
+  T('c'+i,(cd?cd===ct?100:Math.min(99,Math.max(1,Math.round(cd/ct*100))):0)+'%');T('c'+i+'s',cd+'/'+ct+' · p'+cp);T('cp'+i,String(cp));T('cq'+i,ct+' problems · '+qc(cu(c))[1]+' questions in the book');
   if(bars){B('c'+i+'-bk',w1);B('c'+i+'-pr',w2)}
   main.querySelector('[data-ci="'+i+'"]').classList.toggle('full',ct>0&&cd===ct);
   c.sets.forEach((st,j)=>{const[a,n]=cnt(st.units);T('s'+i+'-'+j,a+' / '+n);if(bars)B('s'+i+'-'+j,P(a,n))});

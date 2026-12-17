@@ -84,7 +84,7 @@ a.card:active{transform:scale(.985)}
 .ch.open{border-color:var(--ac)}
 .ch.full .nm::after{content:"Complete";margin-left:10px;font-size:.72rem;font-weight:700;background:var(--ac);color:var(--on);padding:2px 8px;border-radius:10px;vertical-align:2px;display:inline-block;animation:badge .45s cubic-bezier(.3,1.4,.5,1)}
 @keyframes badge{from{opacity:0;transform:scale(.6)}}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 140px 90px 16px;align-items:center;gap:14px;width:100%;padding:14px 16px;background:none;border:0;text-align:left}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 140px 108px 16px;align-items:center;gap:14px;width:100%;padding:14px 16px;background:none;border:0;text-align:left}
 .row .nm{font-weight:600}
 .row .n{text-align:right;color:var(--mute);font-size:.86rem}
 .chev{width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .3s;justify-self:center}
@@ -426,3 +426,15 @@ input{-webkit-user-select:text;user-select:text}
 .toast .go{padding:0 16px;background:var(--qa);color:var(--qa-on)}
 .toast .x{width:40px;padding:0;background:none;color:var(--mute);font-size:1.3rem}
 .touring .signcard,.demo-intro .signcard{display:none}
+
+/* chapter row: % on top, done/total and practice underneath; same on every row so nothing shifts */
+.ch:not(.mix) .row .n{display:flex;flex-direction:column;align-items:flex-end;gap:2px;line-height:1.2;min-width:84px}
+.ch:not(.mix) .row .n b{font-size:.95rem;font-weight:700;color:var(--ink)}
+.ch:not(.mix) .row .n span{font-size:.74rem;color:var(--mute);white-space:nowrap}
+/* finished chapter: the Complete badge replaces the %, the count line stays */
+.ch.full:not(.mix) .row .n::after{content:none}
+.ch.full:not(.mix) .row .n b{font-size:0}
+.ch.full:not(.mix) .row .n b::after{content:"Complete";display:inline-block;font-size:.72rem;font-weight:700;background:var(--ac);color:var(--on);padding:2px 8px;border-radius:10px;animation:badge .45s cubic-bezier(.3,1.4,.5,1)}
+/* arrow: the drawn V sits in the lower half of its box, so nudge it up (down when open, it points up then) */
+.row .chev{transform:translateY(-2px) rotate(45deg)}
+.ch.open .row .chev{transform:translateY(2px) rotate(-135deg)}

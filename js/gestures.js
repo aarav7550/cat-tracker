@@ -44,7 +44,8 @@ html.gd-on .rail{z-index:9100;background:transparent;-webkit-backdrop-filter:non
 .gd-pulse{position:absolute;left:calc(100% - 28px);top:45%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:#fff;pointer-events:none;display:none;animation:gdp 1.6s ease-out infinite}\
 .gd.ph-hold .gd-pulse{display:block}\
 @keyframes gdp{0%{box-shadow:0 0 0 0 rgba(255,255,255,.6)}100%{box-shadow:0 0 0 40px rgba(255,255,255,0)}}\
-.gd-skip{position:absolute;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);pointer-events:auto;font:inherit;font-size:.95rem;font-weight:600;color:#fff;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:9px 22px}\
+.gd-skip{position:absolute;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);visibility:hidden;opacity:0;pointer-events:none;transition:opacity .4s;font:inherit;font-size:.95rem;font-weight:600;color:#fff;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:9px 22px}\
+.gd-skip.show{visibility:visible;opacity:1;pointer-events:auto}\
 .gd-hd{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 15vh);z-index:9200;padding:0 64px;text-align:center;color:#fff;pointer-events:none;opacity:0;transition:opacity .3s}\
 .gd-hd.in{opacity:1}\
 .gd-b{display:inline-block;max-width:100%;padding:12px 22px;border-radius:18px;background:rgba(6,8,12,.9)}\
@@ -212,6 +213,7 @@ html.gd-on .rail{z-index:9100;background:transparent;-webkit-backdrop-filter:non
   var SEEN_S = 'pt-gp-subj', SEEN_C = 'pt-gp-chap';
   var HEAD = { hold: 'Hold the right edge', slide: 'Now slide up or down, then let go', retry: 'Hold, slide up or down, then let go', done: 'Nicely done' };
   var NUDGE = 'Press and keep your finger down';
+  var SKIP_AFTER = 6000;   /* the Skip button stays hidden this long (ms), so nobody skips before reading */
   function tutorial() {   /* the tour (or its welcome card) is still on: no practice yet */
     var c = document.documentElement.classList;
     return c.contains('touring') || c.contains('demo-intro') || !!document.querySelector('.tr-wel');
@@ -288,11 +290,13 @@ html.gd-on .rail{z-index:9100;background:transparent;-webkit-backdrop-filter:non
     drawDim();
     setPhase('hold');
     requestAnimationFrame(function () { el.classList.add('in'); hd.classList.add('in') });
-    el.querySelector('.gd-skip').addEventListener('click', function () { finish() });
+    var sk = el.querySelector('.gd-skip');
+    sk.addEventListener('click', function () { finish() });
+    demoS.skipT = setTimeout(function () { sk.classList.add('show') }, SKIP_AFTER);
   }
   function finish() {
     var s = demoS; if (!s) return;
-    s.closing = true; clearTimeout(s.idle);
+    s.closing = true; clearTimeout(s.idle); clearTimeout(s.skipT);
     ls.set(s.kind === 'chapters' ? SEEN_C : SEEN_S, '1');
     s.el.classList.remove('in'); s.hd.classList.remove('in');
     document.documentElement.classList.remove('gd-on');
