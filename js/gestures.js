@@ -15,7 +15,7 @@
        CHMIN   least finger travel per chapter. Big books stop here, so one chapter is always hittable.
      A book with more chapters than CHDRAG / CHMIN + 1 (about 19 now) just needs a longer drag: lower CHMIN or raise CHDRAG.
      Every item stays reachable anyway: near the top or bottom of the screen the travel shrinks (see railOpen). */
-  var RAILP = 58, RAILG = 1.6, CHDRAG = 260, CHMAX = 40, CHMIN = 14, HOLD = 230, NAVHOLD = 250;
+  var RAILP = 58, RAILG = 1.6, CHDRAG = 260, CHMAX = 40, CHMIN = 14, HOLD = 230, NAVHOLD = 200;
   var H = null, rail, ball, demoS = null;
   var ls = { get: function (k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set: function (k, v) { try { localStorage.setItem(k, v) } catch (e) {} } };
 

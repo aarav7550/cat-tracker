@@ -30,12 +30,15 @@ main{min-width:0;padding-bottom:130px}
 .seg button{position:relative;z-index:1;background:none;border:0;padding:6px 14px;border-radius:999px;font-size:.84rem;font-weight:600;color:var(--mute);white-space:nowrap;transition:color .25s}
 .seg button.on{color:var(--bg)}
 
-/* floating nav bar: one fixed label slot, so the bar never changes width */
-.dock{position:fixed;left:0;right:0;margin:0 auto;width:fit-content;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;gap:2px;padding:6px;background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;box-shadow:0 10px 30px var(--shadow);transition:transform .4s cubic-bezier(.3,.8,.3,1)}
+/* floating nav bar. Sizes live in variables because the sliding bubble (.pill) is placed by js/app.js from the same numbers:
+   --ts tab size, --ex extra width the active tab gets on top of its label, --pad bar padding, --gap space between tabs */
+.dock{--ts:44px;--ex:40px;--pad:6px;--gap:2px;position:fixed;left:0;right:0;margin:0 auto;width:fit-content;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;gap:var(--gap);padding:var(--pad);background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;box-shadow:0 10px 30px var(--shadow);transition:transform .4s cubic-bezier(.3,.8,.3,1)}
 .dock.hide{transform:translateY(calc(100% + 40px))}
-.tab{position:relative;display:flex;align-items:center;flex:none;height:44px;width:44px;border-radius:999px;color:var(--mute);overflow:hidden;transition:width .4s cubic-bezier(.3,.8,.3,1),background-color .3s,color .3s}
+.dock .pill{position:absolute;z-index:0;top:var(--pad);left:0;width:0;height:var(--ts);border-radius:999px;background:var(--ink);pointer-events:none}
+.tab{position:relative;z-index:1;display:flex;align-items:center;flex:none;height:var(--ts);width:var(--ts);border-radius:999px;color:var(--mute);overflow:hidden;transition:width .4s cubic-bezier(.3,.8,.3,1),color .2s}
 .tab:active{transform:scale(.96)}
-.tab.on{width:calc(40px + var(--tw,90px));background:var(--ink);color:var(--bg)}
+/* the new tab turns light only once the bubble is nearly under it */
+.tab.on{width:calc(var(--ex) + var(--tw,90px));color:var(--bg);transition:width .4s cubic-bezier(.3,.8,.3,1),color .2s .14s}
 .tab svg{flex:none;width:44px;height:44px;padding:10px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tab b{flex:none;padding:0 12px 0 0;margin-left:-4px;white-space:nowrap;font-weight:700;font-size:.9rem;opacity:0;transform:translateX(-8px);transition:opacity .2s,transform .35s}
 .tab.on b{opacity:1;transform:none;transition-delay:.1s}
@@ -218,10 +221,8 @@ a.card:active{transform:scale(.985)}
 .dock.hide~.fab{transform:translateY(80px)}
 main{padding-bottom:190px}
 @media (max-width:720px){
- .dock{padding:6.5px;gap:3px}
- .tab{height:52px;width:52px}
+ .dock{--ts:52px;--ex:46px;--pad:6.5px;--gap:3px}
  .tab svg{width:52px;height:52px;padding:13.25px}
- .tab.on{width:calc(46px + var(--tw,90px))}
  .tab b{font-size:.96rem;margin-left:-6px;padding-right:14px}
 }
 /* finished SDs fold */

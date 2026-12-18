@@ -285,15 +285,52 @@ const ICON={
 };
 const dock=document.getElementById('dock');
 dock.innerHTML=NAV.map(([k,l,h])=>'<a class="tab" data-tab="'+k+'" href="'+h+'" aria-label="'+l+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[k]+'</svg><b>'+l+'</b></a>').join('');
+/* the sliding bubble: one element behind the tabs. It glides to the active tab; the edge it moves towards leaves first and
+   the other follows, so it stretches while it travels. Its start is worked out from the numbers below, never read back
+   from the screen, so a new tap in the middle of a glide simply carries on from where the bubble is right now. */
+const pill=document.createElement('i');pill.className='pill';dock.prepend(pill);
+const PILL_MS=420,easeOut=x=>1-Math.pow(1-x,3);
+let navKey=null,pillNow=null,pillMove=null;
+function pillBox(i){
+ const cs=getComputedStyle(dock),v=n=>parseFloat(cs.getPropertyValue(n))||0,t=dock.querySelectorAll('.tab')[i];
+ const l=v('--pad')+i*(v('--ts')+v('--gap'));
+ return{l,r:l+v('--ex')+(parseFloat(t.style.getPropertyValue('--tw'))||90)};
+}
+function pillAt(){   /* where the bubble is right now */
+ if(!pillMove)return pillNow;
+ const p=Math.min(1,(performance.now()-pillMove.t0)/PILL_MS),m=pillMove;
+ return{l:m.a.l+(m.b.l-m.a.l)*m.eL(p),r:m.a.r+(m.b.r-m.a.r)*m.eR(p)};
+}
+function putPill(box){pill.style.left=box.l+'px';pill.style.width=(box.r-box.l)+'px'}
+function movePill(i,instant){
+ const b=pillBox(i),a=pillAt();
+ if(pillMove){pillMove.anim.cancel();pillMove=null}
+ if(instant||RM||!a||document.hidden){pillNow=b;putPill(b);return}
+ if(Math.abs(a.l-b.l)<.5&&Math.abs(a.r-b.r)<.5){pillNow=b;putPill(b);return}
+ const right=b.l+b.r>=a.l+a.r;   /* moving right: the right edge leads */
+ const lead=p=>easeOut(Math.min(1,p*1.2)),lag=p=>easeOut(Math.max(0,(p-.16)/.84));
+ const m={a,b,t0:performance.now(),eL:right?lag:lead,eR:right?lead:lag},fr=[];
+ for(let j=0;j<=14;j++){const p=j/14,l=a.l+(b.l-a.l)*m.eL(p),r=a.r+(b.r-a.r)*m.eR(p);fr.push({left:l+'px',width:Math.max(0,r-l)+'px'})}
+ putPill(b);   /* the end state is in place; the animation only covers the way there */
+ pillNow=b;
+ m.anim=pill.animate(fr,{duration:PILL_MS,easing:'linear'});
+ m.anim.onfinish=()=>{if(pillMove===m){pillMove=null;m.anim.cancel()}};
+ pillMove=m;
+}
 /* each tab grows to fit its own label: icon + small gap + label + end padding */
 function measureDock(){
  dock.querySelectorAll('.tab').forEach(a=>a.style.setProperty('--tw',a.querySelector('b').offsetWidth+'px'));
+ if(navKey!==null)movePill(NAV.findIndex(n=>n[0]===navKey),true);   /* label widths or bar size changed: put the bubble straight on the tab */
 }
 measureDock();
 if(document.fonts){document.fonts.load('700 14.4px "Inter"').then(measureDock).catch(()=>{});document.fonts.ready.then(measureDock)}
 window.addEventListener('load',measureDock);
 function nav(active){
  dock.querySelectorAll('.tab').forEach(a=>{const on=a.dataset.tab===active;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
+ const i=NAV.findIndex(n=>n[0]===active);
+ if(i<0)return;
+ const first=navKey===null,same=navKey===active;navKey=active;
+ if(!same)movePill(i,first);
 }
 /* slide away when scrolling down, come back when scrolling up */
 let lastY=window.scrollY,ticking=false;
@@ -519,9 +556,7 @@ const SFX={tab:()=>beep(520,660,.07,.08),open:()=>beep(330,520,.12,.09),close:()
 dock.addEventListener('click',e=>{if(e.target.closest('.tab'))SFX.tab()});
 function route(){
  stopGlide();
- const h=location.hash.slice(1)||startTab;
- const known=['home','analytics','settings'].includes(h)||BOOKS.some(b=>'book-'+b.id===h);
- page=known?h:'home';
+ page=target();
  curB=page.startsWith('book-')?BOOKS.find(b=>'book-'+b.id===page):null;
  const r=resume&&curB;resume=false;
  openCh=null;xg=null;xEl=null;
@@ -711,17 +746,25 @@ function fxEnd(){if(fxG){const g=fxG;g.classList.add('out');g.addEventListener('
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,fxEnd));
 
 const PAGE_OUT=150,PAGE_IN=200,QUICK=.6;   // page change speed in milliseconds; QUICK is the share of that used while dragging the nav bar
-let leaving=null,turn=0;
+/* tgt = the page we are heading to while the address has not caught up yet (a nav-bar drag, or a Back still on its way) */
+let tgt=null,leaving=null,entering=null;
+const target=()=>{const h=tgt||location.hash.slice(1)||startTab;return ['home','analytics','settings'].includes(h)||BOOKS.some(b=>'book-'+b.id===h)?h:'home'};
+/* One fade out, then one draw of whatever page is wanted at that moment, then one fade in. A change that arrives while a
+   fade is running only moves the target, so tapping fast can never starve the draw or restart the fade from full. */
 function changePage(q){
  if(RM){route();return}
- const mine=++turn,po=q?PAGE_OUT*QUICK:PAGE_OUT,pi=q?PAGE_IN*QUICK:PAGE_IN;
- if(leaving)leaving.cancel();
- leaving=main.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-12px)'}],{duration:po,easing:'ease-in',fill:'forwards'});
- setTimeout(()=>{
-  if(mine!==turn)return;
-  route();leaving.cancel();leaving=null;
-  main.animate([{opacity:0,transform:'translateY(28px)'},{opacity:1,transform:'none'}],{duration:pi,easing:'cubic-bezier(.2,.7,.2,1)'});
- },po);
+ if(leaving||target()===page)return;
+ const cs=getComputedStyle(main),o=Math.min(1,parseFloat(cs.opacity)||1),from=cs.transform&&cs.transform!=='none'?cs.transform:'none';
+ if(entering){entering.cancel();entering=null}
+ const po=(q?PAGE_OUT*QUICK:PAGE_OUT)*Math.max(o,.3),pi=q?PAGE_IN*QUICK:PAGE_IN;
+ const out=leaving=main.animate([{opacity:o,transform:from},{opacity:0,transform:'translateY(-12px)'}],{duration:po,easing:'ease-in',fill:'forwards'});
+ out.onfinish=()=>{
+  if(leaving!==out)return;
+  if(target()!==page)route();   /* back on the page we left (tapped away and back): nothing to redraw */
+  out.cancel();leaving=null;
+  const inn=entering=main.animate([{opacity:0,transform:'translateY(28px)'},{opacity:1,transform:'none'}],{duration:pi,easing:'cubic-bezier(.2,.7,.2,1)'});
+  inn.onfinish=()=>{if(entering===inn)entering=null};
+ };
 }
 window.addEventListener('hashchange',()=>changePage());
 
@@ -736,11 +779,29 @@ if(!DEMO&&hist()!=='top'&&hist()!=='push'){
   window.history.replaceState({pt:'top'},'','#home');window.history.pushState({pt:'push',top:'#home'},'','#'+first);
  }else window.history.replaceState({pt:'top'},'');
 }
+/* history.back() is asynchronous: until the browser has really moved, the address and state still describe the old step.
+   Writing to them in that gap corrupts the stack (the Home step ends up holding a tab), which is how stacked tabs came
+   about. So while a Back is in flight, requests only remember where they were headed and carry it out once the move has landed. */
+let backing=false,backT=0,later=null;
+function back(k){tgt=k;backing=true;clearTimeout(backT);backT=setTimeout(landed,600);window.history.back()}
+function landed(){
+ if(!backing)return;
+ backing=false;clearTimeout(backT);tgt=null;
+ const w=later;later=null;
+ if(w&&w!==location.hash)goTo(w.slice(1));
+}
+window.addEventListener('popstate',()=>{
+ const st=window.history.state;
+ /* Home is always the bottom step; if a Back of the user's own ever lands on a tab down there, put Home back */
+ if(!DEMO&&st&&st.pt==='top'&&/^#(analytics|settings)$/.test(location.hash)){window.history.replaceState(st,'','#home');changePage()}
+ landed();
+});
+const tabOf=k=>k.startsWith('book-')?'home':k;
 /* the history step for moving to page k. false = the browser's own Back does the move (hashchange then redraws the page) */
 function stepTo(k){
  const h='#'+k,st=window.history.state||{},cur=location.hash.slice(1)||startTab;
  if(st.pt==='push'){
-  if(st.top===h){window.history.back();return false}
+  if(st.top===h){back(k);return false}
   window.history.replaceState(st,'',h);return true
  }
  if(cur==='home'){window.history.pushState({pt:'push',top:location.hash||'#home'},'',h);return true}
@@ -751,11 +812,13 @@ function stepTo(k){
 /* every in-app page change goes through here */
 function goTo(k){
  if(!k)return;
+ if(backing){later='#'+k;tgt=k;nav(tabOf(k));changePage();return}
  finishLive();
  if(location.hash==='#'+k)return;
+ nav(tabOf(k));   /* the bar answers at once; the page follows */
  const st=window.history.state||{};
  if(DEMO||(st.pt!=='top'&&st.pt!=='push')){location.hash='#'+k;return}
- if(stepTo(k))changePage();
+ stepTo(k);changePage();
 }
 document.addEventListener('click',e=>{
  if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
@@ -764,31 +827,31 @@ document.addEventListener('click',e=>{
  if(!k)return;
  e.preventDefault();goTo(k);
 });
-/* nav-bar drag: the page follows the finger, a bit quicker than a tap. While dragging only the address changes; the
-   history step a tap would have made is made when the drag ends (finishLive), or after 700ms of holding still. */
-let live=null,liveT=0;
+/* nav-bar drag: the page follows the finger, a bit quicker than a tap. While dragging, history is not touched at all
+   (only tgt moves); the history step a tap would have made is made when the drag ends (finishLive), or after 700ms of
+   holding still. */
+let live=false,liveT=0;
 function liveTo(k){
- const h='#'+k;if(location.hash===h)return;
- if(!live)live={st:window.history.state,h:location.hash};
- window.history.replaceState(window.history.state,'',h);changePage(true);
+ if(backing){later='#'+k;return}
+ if(target()===k)return;
+ live=true;tgt=k;nav(tabOf(k));changePage(true);
  clearTimeout(liveT);liveT=setTimeout(finishLive,700);
 }
 function finishLive(){
  clearTimeout(liveT);
  if(!live)return;
- const from=live,fin=location.hash;live=null;
- if(DEMO||fin===from.h)return;
- const st=from.st||{};
- if(st.pt==='push'&&st.top===fin){window.history.back();return}   /* the address already is the one under it, so nothing is redrawn */
- window.history.replaceState(from.st,'',from.h||location.pathname+location.search);
- stepTo(fin.slice(1));
+ live=false;
+ const fin=tgt;tgt=null;
+ if(DEMO){window.history.replaceState(window.history.state,'','#'+fin);return}
+ const st=window.history.state||{};
+ if(fin===(location.hash.slice(1)||startTab)){changePage(true);return}   /* dragged back to where it started */
+ if(st.pt!=='top'&&st.pt!=='push'){window.history.replaceState(st,'','#'+fin);return}
+ stepTo(fin);changePage(true);   /* a Back in flight keeps tgt on fin (back() sets it) */
 }
 function restoreTo(h){
- clearTimeout(liveT);live=null;
- if(location.hash===h)return;
- const st=window.history.state||{};
- if(!DEMO&&st.pt==='push'&&st.top===h){window.history.back();return}   /* the drag was already turned into a step: take it back */
- window.history.replaceState(window.history.state,'',h||location.pathname+location.search);changePage(true);
+ clearTimeout(liveT);live=false;
+ if(backing){later=h||null;return}
+ tgt=null;changePage(true);
 }
 window.addEventListener('resize',measureDock);
 document.addEventListener('touchstart',()=>{},{passive:true});
@@ -814,7 +877,7 @@ Gestures.init({
   return null;
  },
  pick:(kind,i)=>kind==='chapters'?openChapter(i):setSubject(i),
- current:()=>curB?'home':page,
+ current:()=>{const t=target();return t.startsWith('book-')?'home':t},   /* where the page is heading, so a drag that is still fading in counts */
  inBook:()=>!!curB,
  preview:k=>nav(k),
  go:k=>goTo(k),
