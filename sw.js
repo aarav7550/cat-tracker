@@ -4,10 +4,10 @@
    On localhost (while you are editing) nothing is intercepted, so your edits show up on a normal reload.
    Firebase's own requests are never touched, because they go to another domain.
    Changed the list of files below? Raise the number in V so phones pick up the new list. */
-const V = 'pt-v10';
+const V = 'pt-v11';
 const CORE = [
   'index.html', 'app.html', 'style.css', 'manifest.webmanifest',
-  'js/data.js', 'js/demo-data.js', 'js/confetti.js', 'js/confetti-worker.js', 'js/gestures.js', 'js/desktop.js', 'js/tour.js', 'js/app.js', 'js/vendor/firebase.js',
+  'js/data.js', 'js/demo-data.js', 'js/confetti.js', 'js/confetti-worker.js', 'js/gestures.js', 'js/desktop.js', 'js/tour.js', 'js/app.js', 'js/vendor/firebase.js', 'js/hint.js'
   'fonts/fonts.css', 'fonts/inter-latin-wght-normal.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-192-maskable.png', 'icons/icon-512-maskable.png',
   'icons/apple-touch-icon.png', 'icons/favicon.ico'

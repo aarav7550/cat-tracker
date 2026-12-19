@@ -352,6 +352,6 @@
   window.startTour = start;
   var seen = false; try { seen = !!localStorage.getItem('ptd-tour'); } catch (x) {}
   if (PT.flags.FROM_APP) setTimeout(start, 500);          /* replay from the real app: straight into the tour */
-  else if (!seen) setTimeout(welcome, 1000);               /* shows until it has been answered once; Settings > Demo > Guided tour still starts it */
+  else if (window.TOUR_ON && !seen) setTimeout(welcome, 1000);               /* shows until it has been answered once; Settings > Demo > Guided tour still starts it */
   else setTimeout(function () { window.Gestures.maybeDemo(); }, 900);   /* seen the tour before: the gesture demo shows once */
 })();
