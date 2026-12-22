@@ -115,7 +115,7 @@ function buildDemo(){
 }
 if(DEMO){authReady=true;buildDemo()}
 const refresh=()=>{clearTimeout(refreshT);refreshT=setTimeout(()=>{
- if(curB)paintBook(true);else if(page!=='settings'){main.classList.remove('fresh');render()}
+ if(curB)paintBook(true);else if(page!=='settings')repaint();
  paintFab()},150)};
 const fail=e=>{LOG.unshift({t:'Reading',m:'Could not load data',s:'err',e:e.code||e.message});showError();paintSync()};
 const snapshot=()=>JSON.stringify([[...done].sort(),prac]);
@@ -216,15 +216,17 @@ const lbl=u=>u.qs[0]+'–'+u.qs[u.qs.length-1];
 const pop=e=>{e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')};
 
 /* count-up: steady digits (tabular font), and paints never fight the animation */
-function countUp(el){
+function countUp(el,from){
  const final=el.textContent,m=final.match(/^(\d+(?:\.\d+)?)(%?)$/);if(!m)return;
- const to=+m[1],sfx=m[2],dec=m[1].includes('.');
+ const to=+m[1],sfx=m[2],dec=m[1].includes('.'),quiet=from!==undefined;
+ if(from===to)return;   /* already showing this value: nothing to animate */
+ const a0=from||0;
  /* start counting only when the box holding the number begins to appear */
- let wait=0;for(let a=el;a&&a.id!=='main';a=a.parentElement){const s=parseFloat(getComputedStyle(a).animationDelay);if(s){wait=s*1000;break}}
- const t0=performance.now()+wait+80;el.textContent='0'+sfx;
+ let wait=0;for(let a=el;!quiet&&a&&a.id!=='main';a=a.parentElement){const s=parseFloat(getComputedStyle(a).animationDelay);if(s){wait=s*1000;break}}
+ const t0=performance.now()+(quiet?0:wait+80);el.textContent=(dec?a0.toFixed(1):a0)+sfx;
  el.dataset.anim='1';
  (function f(now){
-  const k=Math.max(0,Math.min(1,(now-t0)/420)),v=to*(1-Math.pow(1-k,3));
+  const k=Math.max(0,Math.min(1,(now-t0)/420)),v=a0+(to-a0)*(1-Math.pow(1-k,3));
   if(k<1){el.textContent=(dec?v.toFixed(1):Math.round(v))+sfx;requestAnimationFrame(f)}
   else{delete el.dataset.anim;el.textContent=el._final||final}
  })(t0);
@@ -485,16 +487,28 @@ function view(){
  if(page==='settings')return settingsView();
  return homeView();
 }
-function render(){
- main.innerHTML=view();
+/* one holder per counted number, always present, so old and new pages line up by position */
+const counted=()=>[...main.querySelectorAll('.pct,.sh>span,.books .meta,.figs b,.agpct,.stat b')].map(h=>h.querySelector('.d')||h);
+let lastHTML='';
+/* quiet = a background repaint of the page already on screen: numbers and bars move from what they show now */
+function render(quiet){
+ const nums=quiet?counted().map(e=>parseFloat(e.textContent)):[];
+ const widths=quiet?[...main.querySelectorAll('[data-w]')].map(e=>parseFloat(e.style.width)||0):[];
+ main.innerHTML=lastHTML=view();
  main.querySelectorAll('.card,.ch,.sh,section>.bar,section>.figs,.sech,.sec-h,.stat,.ag,.wkleg,.wk,.pracbox,.panelbox,#reset').forEach((e,i)=>e.style.setProperty('--i',Math.min(i,6)));
  if(curB)paintBook(false); 
  numify(main);
+ if(quiet){main.querySelectorAll('[data-w]').forEach((e,i)=>setW(e,widths[i]||0));void main.offsetHeight}
  setTimeout(()=>{
   main.querySelectorAll('[data-w]').forEach(e=>setW(e,+e.dataset.w));
   if(curB)paintBook(true);
  },40);
- if(!RM){main.querySelectorAll('.pct').forEach(countUp);if(!curB&&page==='analytics')main.querySelectorAll('.agpct,.stat b,.ag .figs b').forEach(countUp);if(!curB&&page==='home')main.querySelectorAll('.sh>span .d,.books .meta .d,.figs b .d').forEach(countUp)}
+ if(!RM)counted().forEach((e,i)=>countUp(e,quiet?nums[i]||0:undefined));
+}
+/* new data or sign-in: leave the page alone unless it is actually out of date */
+function repaint(){
+ if(view()===lastHTML)return;
+ main.classList.remove('fresh');render(true);
 }
 let last={b:BOOKS[0].id,c:0},resume=false,hasLast=false;
 if(!DEMO)try{const v=JSON.parse(localStorage.getItem('pt-last'));if(v&&BOOKS.some(b=>b.id===v.b)){last=v;hasLast=true}}catch(e){}
@@ -922,7 +936,7 @@ if(!DEMO)onAuthStateChanged(auth,u=>{
    if(keep)save();   /* push anything marked before sign-in finished */
   }
  }
- if(curB)paintBook(true);else{main.classList.remove('fresh');render()}
+ if(curB)paintBook(true);else repaint();
  paintFab();
 });
 
