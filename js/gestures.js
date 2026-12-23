@@ -17,6 +17,7 @@
      Every item stays reachable anyway: near the top or bottom of the screen the travel shrinks (see railOpen). */
   var RAILP = 58, RAILG = 1.6, CHDRAG = 260, CHMAX = 40, CHMIN = 14, HOLD = 230, NAVHOLD = 200;
   var H = null, rail, ball, demoS = null;
+  var DESK = matchMedia('(pointer: fine)').matches;   /* mouse: no edge practice, it needs touch */
   var ls = { get: function (k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set: function (k, v) { try { localStorage.setItem(k, v) } catch (e) {} } };
 
   var CSS = '\
@@ -219,13 +220,13 @@ html.gd-on .rail{z-index:9100;background:transparent;-webkit-backdrop-filter:non
     return c.contains('touring') || c.contains('demo-intro') || !!document.querySelector('.tr-wel');
   }
   function maybeDemo() {
-    if (!H || demoS || ls.get(SEEN_S) || !H.on() || tutorial()) return;
+    if (DESK || !H || demoS || ls.get(SEEN_S) || !H.on() || tutorial()) return;
     var L = H.list(); if (!L || L.kind !== 'subjects') return;
     start({}, 'subjects');
   }
   function demo(opts) {   /* explicit start (tour finished or skipped, Replay): always shows, and the chapter practice becomes pending again */
     opts = opts || {};
-    if (!H || demoS || !H.on()) { if (opts.onClose) opts.onClose(); return }
+    if (DESK || !H || demoS || !H.on()) { if (opts.onClose) opts.onClose(); return }
     ls.set(SEEN_C, '');
     var go = function () { start(opts, 'subjects') };
     var L = H.list();
@@ -234,7 +235,7 @@ html.gd-on .rail{z-index:9100;background:transparent;-webkit-backdrop-filter:non
   var chT = 0;
   function maybeChapters() {   /* called by sync(): the first book opened after the subject practice */
     clearTimeout(chT);
-    if (!H || demoS || ls.get(SEEN_C) || !ls.get(SEEN_S) || !H.on()) return;
+    if (DESK || !H || demoS || ls.get(SEEN_C) || !ls.get(SEEN_S) || !H.on()) return;
     var L = H.list(); if (!L || L.kind !== 'chapters') return;
     chT = setTimeout(function () {   /* let the page change settle, then check again */
       var L2 = H.list();

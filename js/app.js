@@ -351,7 +351,8 @@ const main=document.getElementById('main');
 let page='home',curB=null,curS=null,openCh=null,xg=null,xEl=null;
 /* Home shows one subject at a time (picked from the screen edge). HS.i is that subject; gest is the Settings switch. */
 const HS={i:0};let gest=true;
-try{gest=localStorage.getItem('pt-gest')!=='off';if(!DEMO)HS.i=Math.max(0,Math.min(SUBJ.length-1,+localStorage.getItem('pt-subj')||0))}catch(e){}
+const DESK=matchMedia('(pointer: fine)').matches;   /* mouse: the edge rail needs touch, so gestures stay off */
+try{gest=!DESK&&localStorage.getItem('pt-gest')!=='off';if(!DEMO)HS.i=Math.max(0,Math.min(SUBJ.length-1,+localStorage.getItem('pt-subj')||0))}catch(e){}
 if(DEMO)HS.i=0;   /* the demo opens on the first tab like the app does; the tour moves itself to its subject */
 const saveSubj=()=>{if(DEMO)return;try{localStorage.setItem('pt-subj',HS.i)}catch(e){}};
 
@@ -473,11 +474,11 @@ function settingsView(){
  '<div class="row2"><div><b>Sounds</b><p class="meta">Taps, opening and marking.</p></div><div class="seg" style="--n:2;--i:'+(snd?0:1)+'"><button data-snd="on" class="'+(snd?'on':'')+'">On</button><button data-snd="off" class="'+(snd?'':'on')+'">Off</button></div></div>'+
  '<div class="row2"><div><b>Open the app on</b><p class="meta">The tab you see first.</p></div>'+
  '<div class="seg" id="startSeg" style="--n:2;--i:'+(startTab==='analytics'?1:0)+'"><button data-start="home" class="'+(startTab==='home'?'on':'')+'">Home</button><button data-start="analytics" class="'+(startTab==='analytics'?'on':'')+'">Analytics</button></div></div>'+
- '<div class="row2"><div><b>Gestures</b><p class="meta">Hold a screen edge to switch subject or chapter. Off brings back the full list.</p></div><div class="seg" style="--n:2;--i:'+(gest?0:1)+'"><button data-gest="on" class="'+(gest?'on':'')+'">On</button><button data-gest="off" class="'+(gest?'':'on')+'">Off</button></div></div>'+
+ (DESK?'':'<div class="row2"><div><b>Gestures</b><p class="meta">Hold a screen edge to switch subject or chapter. Off brings back the full list.</p></div><div class="seg" style="--n:2;--i:'+(gest?0:1)+'"><button data-gest="on" class="'+(gest?'on':'')+'">On</button><button data-gest="off" class="'+(gest?'':'on')+'">Off</button></div></div>')+
  '</div>'+
  (DEMO
   ?'<h2 class="sec-h">Demo</h2><div class="panelbox"><div class="row2"><div><b>Guided tour</b><p class="meta">Walk through the app with demo data.</p></div><button class="btn solid" id="starttour">Start</button></div><div class="row2"><div><b>Reset demo data</b><p class="meta">Puts the demo back as it was.</p></div><button class="btn" id="reset">Reset</button></div></div>'
-  :'<h2 class="sec-h">Demo</h2><div class="panelbox"><div class="row2"><div><b>Replay the demo</b><p class="meta">A guided tour on sample data, then the edge gestures. Your own progress is not touched.</p></div><button class="btn" id="replay">Replay</button></div></div>'+
+  :'<h2 class="sec-h">Demo</h2><div class="panelbox"><div class="row2"><div><b>Replay the demo</b><p class="meta">A guided tour on sample data'+(DESK?'':', then the edge gestures')+'. Your own progress is not touched.</p></div><button class="btn" id="replay">Replay</button></div></div>'+
    '<h2 class="sec-h">Sync</h2><div class="panelbox" id="synclist">'+syncRows()+'</div>');
 }
 
